@@ -720,6 +720,18 @@ function stageIndicator(c, p){
   return `<div class="stg ${fin?"fin":""}"><span class="dots" aria-hidden="true">${dots}</span><span class="lbl">${esc(stageLabel(st))}${extra}</span>${back}</div>`;
 }
 // Automatic plan items derived from each client's stage (prod/coord) and amounts (admin).
+// Installment plan: null when the client has no usable cuotas, else the next unpaid one ({done:true} when all are covered).
+function cuotaPlan(c){
+  const q = Array.isArray(c.cuotas) ? c.cuotas : [];
+  if (!q.length || !q.every(x => x && typeof x.amount === "number" && isFinite(x.amount))) return null;
+  const paid = Number(c.paid) || 0;
+  let cum = 0;
+  for (let i = 0; i < q.length; i++){
+    cum += q[i].amount;
+    if (cum > paid) return { i, n: q.length, amount: q[i].amount, cum };
+  }
+  return { done: true };
+}
 function autoItems(kind){
   const out = [];
   const num = v => (typeof v === "number" && isFinite(v)) ? v : null;
@@ -728,6 +740,8 @@ function autoItems(kind){
     const path = `groups.${gi}.blocks.${bi}.clients.${ci}`, st = stageOf(c);
     const it = (s, text) => out.push({ path, s, text, name: c.name, garment: c.garment });
     if (kind === "admin"){
+      const plan = cuotaPlan(c);
+      if (plan){ if (!plan.done) it("paynext", `Cuota ${plan.i+1} de ${plan.n}: ${fmt(plan.amount)}.`); return; }
       const total = num(c.total), paid = num(c.paid) || 0;
       if (!total || total <= 0) it("paytotal", "Falta definir el presupuesto o registrar el importe.");
       else if (paid <= 0) it("payhalf", `Seña pendiente (total ${fmt(total)}).`);
@@ -754,6 +768,7 @@ function payAct(path, s){
   const c = get(path); if (!c || typeof c !== "object") return;
   const total = (typeof c.total === "number" && isFinite(c.total)) ? c.total : 0;
   if (s === "paytotal"){ payEdit = payEdit === path ? null : path; payDraft = ""; payHint = ""; render(); focusPayInput(); return; }
+  if (s === "paynext"){ const plan = cuotaPlan(c); if (plan && !plan.done){ snapshot(); c.paid = plan.cum; return commit(); } return; }
   if (s === "payfull" && total > 0){ snapshot(); c.paid = total; return commit(); }
   if (s === "payhalf" && total > 0){ snapshot(); c.paid = Math.round(total * 0.5); return commit(); }
 }
