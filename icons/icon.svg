@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7b3669"/><stop offset="1" stop-color="#52203f"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d9a95a"/><stop offset="1" stop-color="#b8873b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- hanger -->
+  <g fill="none" stroke="url(#gold)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 214 V196 C256 176 284 170 284 146 C284 124 266 112 246 116 C230 119 222 132 224 146"/>
+    <path d="M256 214 L116 306 C98 318 106 344 128 344 H384 C406 344 414 318 396 306 Z"/>
+  </g>
+  <!-- thread -->
+  <path d="M150 400 C210 372 250 424 316 396 C360 378 392 392 410 372" fill="none" stroke="#f3e6c8" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
+  <!-- needle -->
+  <g transform="translate(332 392) rotate(-30)">
+    <path d="M-86 0 L58 -4 L58 4 Z" fill="#f3e6c8"/>
+    <ellipse cx="-70" cy="0" rx="3.5" ry="1.4" fill="#52203f"/>
+  </g>
+</svg>
