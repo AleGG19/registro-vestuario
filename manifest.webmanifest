@@ -1,6 +1,6 @@
 {
-  "name": "Registro de Vestuario",
-  "short_name": "Vestuario",
+  "name": "Tienda Murguera",
+  "short_name": "Tienda Murguera",
   "description": "Registro maestro de confección de vestuario",
   "start_url": "./",
   "scope": "./",

@@ -1,4 +1,4 @@
-# Registro de Vestuario (PWA)
+# Tienda Murguera (PWA)
 
 Installable web app (static files, no build step) for the costume-making master register.
 The UI lives here and is served by GitHub Pages; data and Google Calendar are handled by a
