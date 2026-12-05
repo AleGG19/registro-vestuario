@@ -871,7 +871,8 @@ function blockHtml(b, p){
   const clients = b.clients || [];
   const showTasks = b.tasks && ((b.tasks.items||[]).length || EDIT);
   const n = clients.length + (showTasks?1:0);
-  h += `<div class="grid ${n<=1?"g1":n===2?"g2":"g3"}">`;
+  // 4 cards read better as a 2x2 grid than as 3 + 1.
+  h += `<div class="grid ${n<=1?"g1":(n===2||n===4)?"g2":"g3"}">`;
   clients.forEach((c,ci) => h += clientCard(c, `${p}.clients.${ci}`));
   if (showTasks){
     h += `<div class="card tasks">${EDIT?`<span class="ctl"><button class="del" data-act="drop" data-k="${p}.tasks" title="Quitar recuadro">✕</button></span>`:""}<div class="who">${E(p+".tasks.title","Próximas tareas")}</div>${textList(p+".tasks.items", b.tasks.items)}</div>`;
