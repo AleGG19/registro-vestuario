@@ -63,8 +63,7 @@
   /* ---------- TASK PLAN ---------- */
   .plan{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3.5mm}
   .plan .col{border-radius:3mm;padding:3mm 3.5mm;break-inside:avoid}
-  .plan .col h3{font-size:11.5pt;margin-bottom:2mm}
-  .plan .col h3 small{display:block;font-family:"Segoe UI",sans-serif;font-size:7.4pt;letter-spacing:.12em;text-transform:uppercase;font-weight:700;margin-bottom:.5mm}
+  .plan .col h3{font-size:11.5pt;margin-bottom:2mm;text-align:center}
   .c-a{background:var(--plum-soft);--c:var(--plum)} .c-a h3{color:var(--plum)}
   .c-b{background:var(--info-soft);--c:var(--info)} .c-b h3{color:var(--info)}
   .c-c{background:var(--gold-soft);--c:var(--gold)} .c-c h3{color:var(--gold)}
@@ -75,7 +74,6 @@
   .cb.on{background:var(--c)}
   .cb.on:after{content:"✓";font-weight:700}
   li.done .txt{text-decoration:line-through;opacity:.5}
-  .count{font-family:"Segoe UI",sans-serif;font-size:7.5pt;color:var(--muted);float:right;margin-top:1mm}
 
   /* ---------- GROUPS ---------- */
   .group{margin:0 0 4mm}
@@ -173,7 +171,7 @@
   .dim.d3{border-color:var(--gold)} .dim.d3 h4{color:var(--gold)}
 
   /* ---------- CLIENT STEP TRACKING ---------- */
-  ul.check li .txt .tx{display:block}
+  ul.check li .txt .tx{display:block;font-style:italic;font-size:.92em}
   .pay-box{display:flex;flex-wrap:wrap;gap:1.5mm;align-items:center;margin-top:1mm}
   .pay-box input{font:inherit;font-size:10pt;width:36mm;max-width:100%;border:1px solid #d9c9a3;border-radius:5px;padding:4px 7px;background:#fff;color:var(--ink)}
   .pay-box button{font:inherit;font-size:8.5pt;border:1px solid #d9c9a3;background:#fffaf0;color:#7a5a1e;border-radius:5px;cursor:pointer;padding:3px 10px}
@@ -888,16 +886,42 @@ function blockHtml(b, p){
 /* ===================== SECTIONS ===================== */
 function secTitle(n, t){ return `<div class="sec-title"><span class="n">${n}</span><h2>${t}</h2></div>`; }
 
+// Workflow step of the single client a manual task's "who" refers to (null when none or ambiguous).
+function normName(v){ return String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase(); }
+function manualStep(who){
+  const w = normName(who); if (!w) return null;
+  const hits = [];
+  data.groups.forEach(g => (g.blocks||[]).forEach(b => (b.clients||[]).forEach(c => {
+    const n = normName(c.name); if (!n) return;
+    const m = n.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+    if (n === w || (m && (m[1] === w || m[2].trim() === w))) hits.push(c);
+  })));
+  return hits.length === 1 ? stageOf(hits[0]).step : null;
+}
+// Auto items and manual tasks interleaved by step: per step, auto first, then manual in array order; unmatched manual last.
+function planRows(k){
+  const autos = autoItems(k), manual = data.tasks[k].map((x,i) => ({ x, i, step: manualStep(x.who) }));
+  const rows = [];
+  for (let st = 1; st <= DELIVERED; st++){
+    autos.filter(a => a.step === st).forEach(a => rows.push(autoLi(a)));
+    manual.filter(m => m.step === st).forEach(m => rows.push(manualLi(m.x, k, m.i)));
+  }
+  manual.filter(m => m.step == null).forEach(m => rows.push(manualLi(m.x, k, m.i)));
+  return rows.join("");
+}
+function manualLi(x, k, i){
+  const p = `tasks.${k}.${i}`;
+  return `<li class="${x.done?"done":""}"><span class="cb ${x.done?"on":""}" data-act="toggle" data-k="${p}" title="Tildar"></span><span class="txt">${
+    (has(x.who)||EDIT)?`<b>${E(p+".who","Quién")}</b>`:""}<span class="tx">${E(p+".text","Tarea")}</span></span>${ctl(p)}</li>`;
+}
 function planHtml(){
-  const cols = [["prod","A.","Tareas de producción en el taller","c-a"],["coord","B.","Tareas de coordinación con clientes","c-b"],["admin","C.","Tareas administrativas y de seguimiento","c-c"]];
+  const cols = [["prod","Tareas de producción en el taller","c-a"],["coord","Tareas de coordinación con clientes","c-b"],["admin","Tareas administrativas y de seguimiento","c-c"]];
   return `<div class="section">${secTitle(1,"Plan de trabajo actualizado")}
     <p class="lead">Pendientes separados por tipo de tarea. Tildá cada casilla a medida que se completa.</p>
-    <div class="plan">${cols.map(([k,l,t,c])=>{
-      const arr = data.tasks[k]; const done = arr.filter(x=>x.done).length;
-      return `<div class="col ${c}"><h3><small>${l}${arr.length?`<span class="count">${done}/${arr.length} hechas</span>`:""}</small>${t}</h3>
-        <ul class="check">${autoItems(k).map(autoLi).join("")}${arr.map((x,i)=>{const p=`tasks.${k}.${i}`;
-          return `<li class="${x.done?"done":""}"><span class="cb ${x.done?"on":""}" data-act="toggle" data-k="${p}" title="Tildar"></span><span class="txt">${
-            (has(x.who)||EDIT)?`<b>${E(p+".who","Quién")}</b>`:""}<span class="tx">${E(p+".text","Tarea")}</span></span>${ctl(p)}</li>`;}).join("")}</ul>
+    <div class="plan">${cols.map(([k,t,c])=>{
+      const done = data.tasks[k].filter(x=>x.done).length;
+      return `<div class="col ${c}"><h3>${t}</h3>
+        <ul class="check">${planRows(k)}</ul>
         ${add("tasks."+k,"task","tarea")}
         ${EDIT && done ? `<button class="add" data-act="clear" data-k="tasks.${k}">Quitar las tildadas</button>`:""}
       </div>`;}).join("")}</div></div>`;
