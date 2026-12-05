@@ -173,7 +173,12 @@
   .dim.d3{border-color:var(--gold)} .dim.d3 h4{color:var(--gold)}
 
   /* ---------- CLIENT STEP TRACKING ---------- */
-  ul.check li .mk{position:absolute;left:0;top:0;width:3.8mm;text-align:center;font-weight:700;color:var(--c);line-height:1.36}
+  ul.check li .txt .tx{display:block}
+  .pay-box{display:flex;flex-wrap:wrap;gap:1.5mm;align-items:center;margin-top:1mm}
+  .pay-box input{font:inherit;font-size:10pt;width:36mm;max-width:100%;border:1px solid #d9c9a3;border-radius:5px;padding:4px 7px;background:#fff;color:var(--ink)}
+  .pay-box button{font:inherit;font-size:8.5pt;border:1px solid #d9c9a3;background:#fffaf0;color:#7a5a1e;border-radius:5px;cursor:pointer;padding:3px 10px}
+  .pay-box button:hover{background:#ffe9b8}
+  .pay-hint{flex-basis:100%;font-size:8pt;color:var(--warn)}
   ul.check li small{color:var(--muted);font-size:7.6pt;text-transform:uppercase;letter-spacing:.05em;margin-left:1mm}
   .stg{display:flex;flex-wrap:wrap;align-items:center;gap:1mm 2mm;margin:0 0 2mm;font-size:8pt;color:var(--muted)}
   .stg .dots{display:inline-flex;gap:1mm}
@@ -327,7 +332,8 @@
     .ag-btn{min-height:40px;font-size:10.5pt;padding:0 14px}
     .ctl button,.add{min-height:34px;min-width:34px;font-size:10pt;padding:0 10px}
     .cb:before{content:"";position:absolute;inset:-10px}
-    ul.check li .mk{width:22px;top:0}
+    .pay-box input{font-size:16px;min-height:40px;width:130px}
+    .pay-box button{min-height:40px;font-size:10.5pt;padding:0 14px}
     .stg-back{min-height:34px;font-size:10pt;padding:0 10px}
     .stg .dots i{width:10px;height:10px}
     ul.st li .ic{min-width:22px}
@@ -723,9 +729,9 @@ function autoItems(kind){
     const it = (s, text) => out.push({ path, s, text, name: c.name, garment: c.garment });
     if (kind === "admin"){
       const total = num(c.total), paid = num(c.paid) || 0;
-      if (!total || total <= 0) it(null, "Falta definir el presupuesto o registrar el importe.");
-      else if (paid <= 0) it(null, `Seña pendiente (total ${fmt(total)}).`);
-      else if (paid < total) it(null, `Saldo pendiente: ${fmt(total - paid)}.`);
+      if (!total || total <= 0) it("paytotal", "Falta definir el presupuesto o registrar el importe.");
+      else if (paid <= 0) it("payhalf", `Seña pendiente (total ${fmt(total)}).`);
+      else if (paid < total) it("payfull", `Saldo pendiente: ${fmt(total - paid)}.`);
       return;
     }
     if (st.step >= DELIVERED) return;
@@ -742,9 +748,29 @@ function autoItems(kind){
   })));
   return out;
 }
+// Payment shortcuts for the admin auto items. payEdit = client path whose inline amount input is open.
+let payEdit = null, payDraft = "", payHint = "";
+function payAct(path, s){
+  const c = get(path); if (!c || typeof c !== "object") return;
+  const total = (typeof c.total === "number" && isFinite(c.total)) ? c.total : 0;
+  if (s === "paytotal"){ payEdit = payEdit === path ? null : path; payDraft = ""; payHint = ""; render(); focusPayInput(); return; }
+  if (s === "payfull" && total > 0){ snapshot(); c.paid = total; return commit(); }
+  if (s === "payhalf" && total > 0){ snapshot(); c.paid = Math.round(total * 0.5); return commit(); }
+}
+function paySave(path){
+  const c = get(path); if (!c || typeof c !== "object") return;
+  const v = Number(String(payDraft).replace(/[^\d]/g,""));
+  if (!isFinite(v) || v <= 0){ payHint = "Escribí un importe mayor a cero."; render(); focusPayInput(); return; }
+  snapshot(); c.total = Math.round(v);
+  if (typeof c.paid !== "number" || !isFinite(c.paid)) c.paid = null;
+  payEdit = null; payDraft = ""; payHint = ""; commit();
+}
+function payCancel(){ payEdit = null; payDraft = ""; payHint = ""; render(); }
+function focusPayInput(){ const el = document.querySelector(".pay-in"); if (el){ el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch(e){} } }
 function autoLi(x){
-  const mark = x.s ? `<span class="cb" data-act="stage" data-k="${x.path}" data-s="${x.s}" title="Tildar"></span>` : `<span class="mk" title="Seguimiento automático">$</span>`;
-  return `<li class="auto"${x.s?"":' data-auto="admin"'}>${mark}<span class="txt"><b>${esc(x.name)}</b>${has(x.garment)?`<small>${esc(x.garment)}</small>`:""}: ${esc(x.text)}</span></li>`;
+  const open = x.s === "paytotal" && payEdit === x.path;
+  const box = open ? `<span class="pay-box"><input class="pay-in" type="text" inputmode="numeric" data-k="${x.path}" value="${esc(payDraft)}" placeholder="Importe total" aria-label="Importe total de ${esc(x.name)}"><button type="button" data-act="paysave" data-k="${x.path}">Guardar</button><button type="button" data-act="paycancel">Cancelar</button>${payHint?`<span class="pay-hint">${esc(payHint)}</span>`:""}</span>` : "";
+  return `<li class="auto"><span class="cb ${open?"on":""}" data-act="${x.s.startsWith("pay")?"pay":"stage"}" data-k="${x.path}" data-s="${x.s}" title="Tildar"></span><span class="txt"><b>${esc(x.name)}</b>${has(x.garment)?`<small>${esc(x.garment)}</small>`:""}<span class="tx">${esc(x.text)}</span>${box}</span></li>`;
 }
 
 /* ===================== CLIENT CARD ===================== */
@@ -855,7 +881,7 @@ function planHtml(){
       return `<div class="col ${c}"><h3><small>${l}${arr.length?`<span class="count">${done}/${arr.length} hechas</span>`:""}</small>${t}</h3>
         <ul class="check">${autoItems(k).map(autoLi).join("")}${arr.map((x,i)=>{const p=`tasks.${k}.${i}`;
           return `<li class="${x.done?"done":""}"><span class="cb ${x.done?"on":""}" data-act="toggle" data-k="${p}" title="Tildar"></span><span class="txt">${
-            (has(x.who)||EDIT)?`<b>${E(p+".who","Quién")}:</b> `:""}${E(p+".text","Tarea")}</span>${ctl(p)}</li>`;}).join("")}</ul>
+            (has(x.who)||EDIT)?`<b>${E(p+".who","Quién")}</b>`:""}<span class="tx">${E(p+".text","Tarea")}</span></span>${ctl(p)}</li>`;}).join("")}</ul>
         ${add("tasks."+k,"task","tarea")}
         ${EDIT && done ? `<button class="add" data-act="clear" data-k="tasks.${k}">Quitar las tildadas</button>`:""}
       </div>`;}).join("")}</div></div>`;
@@ -925,7 +951,8 @@ function criteriaHtml(){
 }
 
 function render(){
-  const focusKey = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+  const focusKey = document.activeElement && document.activeElement.dataset && document.activeElement.classList.contains("ed") ? document.activeElement.dataset.k : null;
+  const payFocus = !!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("pay-in"));
   document.body.classList.toggle("editing", EDIT);
   document.getElementById("app").innerHTML =
     `<div class="topband"><div><div class="kicker">Taller de confección</div><h1>Registro Maestro de Confección de Vestuario</h1></div>
@@ -936,6 +963,7 @@ function render(){
   bEdit.classList.toggle("on", EDIT);
   document.getElementById("bUndo").disabled = !history.length;
   renderAgendaForm(); renderAgendaList();
+  if (payFocus) focusPayInput();
   if (focusKey){ const el = document.querySelector(`[data-k="${focusKey}"].ed`); if (el){ el.focus(); placeCaretEnd(el); } }
 }
 function placeCaretEnd(el){ const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
@@ -1155,6 +1183,9 @@ document.addEventListener("click", e => {
   const act = t.dataset.act, k = t.dataset.k;
   if (act === "toggle"){ snapshot(); set(k+".done", !get(k+".done")); return commit(); }
   if (act === "stage") return stageAct(k, t.dataset.s);
+  if (act === "pay") return payAct(k, t.dataset.s);
+  if (act === "paysave") return paySave(k);
+  if (act === "paycancel") return payCancel();
   if (!EDIT) return;
   if (act === "cycle"){ const it = get(k); if (!it || it.k === undefined) return; snapshot(); it.k = KINDS[(KINDS.indexOf(it.k)+1)%KINDS.length]; return commit(); }
   if (act === "tone"){ snapshot(); const o = get(k) || {}; o.tone = TONES[(TONES.indexOf(o.tone||"muted")+1)%TONES.length]; set(k,o); return commit(); }
@@ -1178,6 +1209,15 @@ document.addEventListener("focusout", e => {
   if ((old ?? "") === (v ?? "")) return;
   snapshot(); set(k, v); data.updated = today(); persist();
   setTimeout(render, 0); // re-render after focus has moved, keeping it
+});
+document.addEventListener("input", e => { if (e.target.classList && e.target.classList.contains("pay-in")) payDraft = e.target.value; });
+document.addEventListener("keydown", e => {
+  const el = e.target;
+  if (el.classList && el.classList.contains("pay-in")){
+    if (e.key === "Enter"){ e.preventDefault(); paySave(el.dataset.k); }
+    else if (e.key === "Escape"){ e.preventDefault(); payCancel(); }
+    return;
+  }
 });
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.classList && e.target.classList.contains("ed")){ e.preventDefault(); e.target.blur(); }
