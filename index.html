@@ -738,7 +738,7 @@ function autoItems(kind){
   data.groups.forEach((g,gi) => (g.blocks||[]).forEach((b,bi) => (b.clients||[]).forEach((c,ci) => {
     if (!has(c.name)) return;
     const path = `groups.${gi}.blocks.${bi}.clients.${ci}`, st = stageOf(c);
-    const it = (s, text) => out.push({ path, s, text, name: c.name, garment: c.garment });
+    const it = (s, text) => out.push({ path, s, text, name: c.name, garment: c.garment, step: st.step });
     if (kind === "admin"){
       const plan = cuotaPlan(c);
       if (plan){ if (!plan.done) it("paynext", `Cuota ${plan.i+1} de ${plan.n}: ${fmt(plan.amount)}.`); return; }
@@ -760,7 +760,8 @@ function autoItems(kind){
       else if (st.step === 6) it("next", "Entrega del trabajo terminado");
     }
   })));
-  return out;
+  // Order by workflow step (delivered last); Array.sort is stable, so ties keep group order.
+  return out.sort((a, b) => a.step - b.step);
 }
 // Payment shortcuts for the admin auto items. payEdit = client path whose inline amount input is open.
 let payEdit = null, payDraft = "", payHint = "";
