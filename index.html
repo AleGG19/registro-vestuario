@@ -942,22 +942,23 @@ function groupsHtml(){
 
 function summaryHtml(){
   const rows = [];
-  data.groups.forEach(g => g.blocks.forEach(b => (b.clients||[]).forEach(c => { if (c.total != null) rows.push({c, g:g.name}); })));
-  let allClients = 0;
-  data.groups.forEach(g => g.blocks.forEach(b => allClients += (b.clients||[]).length));
+  // Every named client is listed; clients without a known total show "A confirmar" and are left out of the totals.
+  const known = c => typeof c.total === "number" && isFinite(c.total);
+  data.groups.forEach(g => g.blocks.forEach(b => (b.clients||[]).forEach(c => { if (has(c.name)) rows.push({c, g:g.name}); })));
+  const allClients = rows.length, withTotal = rows.filter(({c}) => known(c)).length;
   let tot=0, paid=0, due=0;
-  rows.forEach(({c}) => { tot += c.total; if (c.paid != null){ paid += c.paid; due += c.total - c.paid; } });
+  rows.forEach(({c}) => { if (!known(c)) return; tot += c.total; if (c.paid != null){ paid += c.paid; due += c.total - c.paid; } });
   const shortName = n => String(n||"").replace(/\s*\(.*\)$/,"");
   return `<div class="section newpage">${secTitle(4,"Resumen económico parcial")}
     <p class="lead">Se calcula solo a partir de los montos cargados en cada ficha.</p>
     <div class="tblwrap"><table><thead><tr><th class="idx">N°</th><th style="text-align:left">Cliente / trabajo</th><th></th><th>Total</th><th>Recibido</th><th>Saldo</th></tr></thead><tbody>
-    ${rows.map(({c,g},i)=>{ const k=c.paid!=null; const s=k?c.total-c.paid:null;
-      return `<tr><td class="idx">${i+1}</td><td style="text-align:left">${esc(shortName(c.name))}</td><td class="grp">${esc(g)}</td><td>${fmt(c.total)}</td>
+    ${rows.map(({c,g},i)=>{ const t=known(c), k=t&&c.paid!=null; const s=k?c.total-c.paid:null;
+      return `<tr><td class="idx">${i+1}</td><td style="text-align:left">${esc(shortName(c.name))}</td><td class="grp">${esc(g)}</td><td class="${t?"":"tbc"}">${t?fmt(c.total):"A confirmar"}</td>
         <td class="${k?"":"tbc"}">${k?fmt(c.paid):"A confirmar"}</td><td class="${!k?"tbc":s===0?"zero":"due"}">${k?fmt(s):"A confirmar"}</td></tr>`;}).join("")}
     </tbody></table></div>
     <div class="sub-head" style="margin-top:5mm">Totales parciales</div>
     <div class="kpis">
-      <div class="kpi k0"><span>Clientes</span><b>${rows.length}</b><small>con monto cargado · ${allClients} fichas en total</small></div>
+      <div class="kpi k0"><span>Clientes</span><b>${withTotal}</b><small>con monto cargado · ${allClients} fichas en total</small></div>
       <div class="kpi k1"><span>Presupuestos conocidos</span><b>${fmt(tot)}</b></div>
       <div class="kpi k2"><span>Pagos registrados con importe</span><b>${fmt(paid)}</b></div>
       <div class="kpi k3"><span>Saldos pendientes conocidos</span><b>${fmt(due)}</b></div>
@@ -965,17 +966,9 @@ function summaryHtml(){
     <div class="warnbox"><b>Atención:</b> ${E("summaryNote","Nota")}</div></div>`;
 }
 
-function postponedHtml(){
-  return `<div class="section post">${secTitle(5,"Trabajos postergados o sin confirmar")}
-    <div class="grid g3">${data.postponed.map((x,i)=>{const p=`postponed.${i}`;
-      return `<div class="card">${ctl(p)}<span class="pill p-${x.tone||"muted"}">${EDIT?`<i class="tone" data-act="tone" data-k="${p}"></i>`:""}${E(p+".pill","Estado")}</span>
-        <div class="who">${E(p+".name","Nombre")}</div><div style="margin-top:1.5mm">${E(p+".text","Detalle")}</div></div>`;}).join("")}</div>
-    <div class="addbar" style="margin-top:2mm">${add("postponed","postponed","trabajo postergado")}</div></div>`;
-}
-
 function processHtml(){
   const s = data.process;
-  return `<div class="section newpage">${secTitle(6,"Organización del trabajo")}
+  return `<div class="section newpage">${secTitle(5,"Organización del trabajo")}
     <p class="lead">${E("process.intro")}</p>
     <div class="steps">${s.steps.map((_,i)=>`<div class="step"><div class="num">${i+1}</div>${ctl("process.steps."+i)}<div>${E("process.steps."+i,"Paso")}</div></div>`).join("")}</div>
     ${add("process.steps","str","paso")}
@@ -984,7 +977,7 @@ function processHtml(){
 
 function criteriaHtml(){
   const c = data.criteria;
-  return `<div class="section" style="break-inside:avoid">${secTitle(7,"Criterio para el seguimiento")}
+  return `<div class="section" style="break-inside:avoid">${secTitle(6,"Criterio para el seguimiento")}
     <p class="lead">${E("criteria.intro")}</p>
     <div class="dims">${c.dims.map((d,i)=>`<div class="dim ${i%3===1?"d2":i%3===2?"d3":""}"><h4>${E(`criteria.dims.${i}.title`,"Título")}</h4>${E(`criteria.dims.${i}.text`,"Detalle")}</div>`).join("")}</div>
     <div class="note">${E("criteria.note")}</div></div>`;
@@ -997,7 +990,7 @@ function render(){
   document.getElementById("app").innerHTML =
     `<div class="topband"><div><div class="kicker">Taller de confección</div><h1>Registro Maestro de Confección de Vestuario</h1></div>
       <div class="date">Actualización:<br><b>${esc(data.updated)}</b></div></div>`
-    + planHtml() + agendaHtml() + groupsHtml() + summaryHtml() + postponedHtml() + processHtml() + criteriaHtml();
+    + planHtml() + agendaHtml() + groupsHtml() + summaryHtml() + processHtml() + criteriaHtml();
   const bEdit = document.getElementById("bEdit");
   bEdit.textContent = EDIT ? "✓ Terminar" : "✏️ Editar";
   bEdit.classList.toggle("on", EDIT);
