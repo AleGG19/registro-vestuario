@@ -282,11 +282,58 @@
   .gate-msg{min-height:1.4em;margin-top:12px;font-size:10.5pt;color:#ffd9d9}
   .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 
+  /* ---------- FICHA TÉCNICA (full-screen overlays) ---------- */
+  .card.fz-link{cursor:pointer}
+  .fz-openbtn{align-self:flex-start;margin:2px 0 6px}
+  .fz{position:fixed;inset:0;z-index:110;background:#f6f1f5;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;color:var(--ink);font-size:11pt;line-height:1.4}
+  .fz[hidden],.fz-lb[hidden]{display:none}
+  .fz-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));background:var(--plum);color:#fff}
+  .fz-bar button{font:inherit;min-height:44px;border:0;border-radius:8px;padding:0 14px;background:#ffffff26;color:#fff;cursor:pointer;white-space:nowrap}
+  .fz-bar button.on{background:var(--ok)}
+  .fz-bar .ttl{flex:1;min-width:0;text-align:center;font-family:Georgia,serif;font-size:13pt;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fz-body{max-width:640px;margin:0 auto;padding:12px 12px calc(40px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+  .fz-sec{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+  .fz-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+  .fz-h h3{font-size:12.5pt;color:var(--plum);min-width:0}
+  .fz-h small{color:var(--muted);font-size:9pt}
+  .fz-lbl{display:block;font-size:8.5pt;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:8px 0 3px}
+  .fz-val{font-size:12pt}
+  .fz input[type=text],.fz select,.fz textarea{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  .fz textarea{min-height:84px;resize:vertical}
+  .fz input[readonly],.fz textarea[readonly],.fz select:disabled{background:#faf8fa;color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink)}
+  .fz-btn{font:inherit;min-height:44px;border:1px solid var(--line);background:#fff;color:var(--plum);border-radius:8px;padding:0 14px;cursor:pointer}
+  .fz-btn.main{background:var(--plum);color:#fff;border-color:var(--plum)}
+  .fz-btn.del{color:#a03c2c;border-color:#e6c3bd}
+  .fz-btn.wide{width:100%;margin-top:8px}
+  .fz-mat{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .fz-mat input{flex:1 1 0}
+  .fz-cb{flex:0 0 32px;width:32px;height:32px;border:2px solid var(--plum);border-radius:7px;background:#fff;color:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .fz-cb[aria-checked=true]{background:var(--ok);border-color:var(--ok)}
+  .fz-cb:disabled{cursor:default;opacity:1}
+  .fz-x{flex:0 0 40px;width:40px;min-height:44px;border:1px solid #e6c3bd;background:#fff;color:#a03c2c;border-radius:8px;cursor:pointer;font:inherit}
+  .fz-add{display:flex;gap:8px;margin-top:6px}
+  .fz-add input{flex:1 1 0}
+  .fz-link-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;font:inherit;font-size:12pt;text-align:left;border:1px solid var(--line);background:var(--plum-soft);color:var(--plum);border-radius:10px;padding:0 14px;cursor:pointer}
+  .fz-tick{color:var(--ok);font-weight:700}
+  .fz-note{color:var(--muted);font-size:9.5pt;font-style:italic;margin:6px 0 0}
+  .fz-imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}
+  .fz-img{position:relative;width:100%;aspect-ratio:1;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#efe9ee;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted);font:inherit;font-size:9pt;text-align:center}
+  .fz-img img{width:100%;height:100%;object-fit:cover;display:block}
+  .fz-img.err{color:#a03c2c}
+  .fz-imgwrap{position:relative;min-width:0}
+  .fz-imgwrap .fz-x{position:absolute;top:4px;right:4px;width:34px;min-height:34px;background:#fffffff0}
+  .fz-meas{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .fz-meas span{flex:1 1 0;min-width:0}
+  .fz .fz-meas input.fz-num{flex:0 0 96px;width:96px;text-align:right}
+  .fz-lb{position:fixed;inset:0;z-index:118;background:rgba(20,15,25,.93);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .fz-lb img{max-width:100%;max-height:100%;object-fit:contain}
+  .fz-lb button{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;font:inherit;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#ffffff33;color:#fff;cursor:pointer}
+
   /* ---------- PRINT ---------- */
   .newpage{break-before:page}
   @media print{
     html{background:#fff}
-    .toolbar,.hint,.ctl,.add,.addbar,.stg-back,.agenda,.modal,.toast,.gate{display:none!important}
+    .toolbar,.hint,.ctl,.add,.addbar,.stg-back,.agenda,.modal,.toast,.gate,.fz,.fz-lb{display:none!important}
     .page{margin:0;padding:0;box-shadow:none;max-width:none}
   }
   @media screen{ .newpage{margin-top:10mm} }
@@ -381,6 +428,11 @@
   Usá los botones <b>+</b> para agregar, <b>↑ ↓</b> para mover y <b>✕</b> para borrar. Todo se guarda solo. Si te equivocás, usá <b>↶ Deshacer</b>.
 </div>
 <div class="page" id="app"></div>
+<div class="fz" id="fichaRoot" hidden></div>
+<div class="fz" id="measRoot" hidden></div>
+<div class="fz-lb" id="fzLb" hidden><img id="fzLbImg" alt="Imagen"><button type="button" aria-label="Cerrar">✕ Cerrar</button></div>
+<input type="file" id="fzFile" accept="image/*" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="gate" id="gate" hidden>
   <form class="gate-card" id="gateForm" autocomplete="off">
     <img src="icons/icon-192.png" alt="">
@@ -789,12 +841,13 @@ function autoLi(x){
 
 /* ===================== CLIENT CARD ===================== */
 function clientCard(c, p){
-  let h = `<div class="card">${ctl(p,{confirm:`¿Borrar la ficha de ${c.name||"esta persona"}?`})}`;
+  let h = `<div class="card${EDIT?"":" fz-link"}" data-ficha="${p}">${ctl(p,{confirm:`¿Borrar la ficha de ${c.name||"esta persona"}?`})}`;
   if (has(c.pill && c.pill.text) || EDIT){
     const tone = (c.pill && c.pill.tone) || "muted";
     h += `<span class="pill p-${tone}">${EDIT?`<i class="tone" data-act="tone" data-k="${p}.pill" title="Cambiar color"></i>`:""}${E(p+".pill.text","Etiqueta de estado")}</span>`;
   }
   h += `<div class="who">${E(p+".name","Nombre")}</div>`;
+  if (EDIT) h += `<button type="button" class="add fz-openbtn" data-act="ficha" data-k="${p}">Abrir ficha</button>`;
   if (has(c.garment) || EDIT) h += `<div class="what">${E(p+".garment","Prenda")}</div>`;
   h += stageIndicator(c, p);
 
@@ -984,7 +1037,8 @@ function criteriaHtml(){
     <div class="note">${E("criteria.note")}</div></div>`;
 }
 
-function render(){
+function render(){ renderApp(); renderFichaSafe(); }
+function renderApp(){
   const focusKey = document.activeElement && document.activeElement.dataset && document.activeElement.classList.contains("ed") ? document.activeElement.dataset.k : null;
   const payFocus = !!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("pay-in"));
   document.body.classList.toggle("editing", EDIT);
@@ -1220,6 +1274,7 @@ document.addEventListener("click", e => {
   if (act === "pay") return payAct(k, t.dataset.s);
   if (act === "paysave") return paySave(k);
   if (act === "paycancel") return payCancel();
+  if (act === "ficha") return openFicha(k);
   if (!EDIT) return;
   if (act === "cycle"){ const it = get(k); if (!it || it.k === undefined) return; snapshot(); it.k = KINDS[(KINDS.indexOf(it.k)+1)%KINDS.length]; return commit(); }
   if (act === "tone"){ snapshot(); const o = get(k) || {}; o.tone = TONES[(TONES.indexOf(o.tone||"muted")+1)%TONES.length]; set(k,o); return commit(); }
@@ -1265,6 +1320,415 @@ document.getElementById("bMore").onclick = () => {
   const m = document.getElementById("tbMenu"); const o = m.classList.toggle("open");
   document.getElementById("bMore").setAttribute("aria-expanded", String(o));
 };
+
+/* ===================== FICHA TÉCNICA ===================== */
+// client.ficha = {
+//   garments: [{type:"saco"|"pantalon"|"pollera"|"otra", name, obs, measures:{values:{label:number}, custom:[label]}}]
+//             (1 or 2 items; item 0 name mirrors client.garment, which stays the card's text)
+//   materials: [{t, done}],
+//   images: [{id, name}]   (id = Google Drive file id; the bytes live in Drive)
+// }
+// A missing client.ficha is derived on the fly from client.garment and only stored on the first edit.
+const GARMENT_TYPES = [["saco","Levita / chaqueta / saco"],["pantalon","Pantalón"],["pollera","Pollera"],["otra","Otra"]];
+const MEAS_TPL = {
+  saco: {
+    main: ["Contorno cuello","Contorno pecho","Contorno cintura","Contorno cadera","Altura hombro","Ancho espalda","Largo cintura","Largo total","Altura escote","Largo delantero"],
+    sleeves: ["Contorno sisa","Largo codo","Largo puño","Contorno brazo","Contorno puño"]
+  },
+  pantalon: { main: ["Contorno cintura","Contorno cadera","Alto cadera","Alto tiro","Largo rodilla","Largo tobillo","Contorno rodilla","Contorno tobillo"], sleeves: [] },
+  pollera: { main: ["Contorno cintura","Contorno cadera","Alto cadera","Largo total"], sleeves: [] },
+  otra: { main: [], sleeves: [] }
+};
+const FICHA = { path: null, edit: false, meas: false };
+const measUI = { sleeves: {}, adding: null };
+const IMG_MAX = 1600, IMG_QUALITY = 0.8;
+const imgThumb = new Map(), imgFull = new Map(), imgState = new Map();
+const fzEl = id => document.getElementById(id);
+
+function guessType(s){
+  const n = normName(s);
+  if (/levita|chaqueta|saco/.test(n)) return "saco";
+  if (/pantal/.test(n)) return "pantalon";
+  if (/pollera/.test(n)) return "pollera";
+  return "otra";
+}
+function newGarment(name){ return { type: guessType(name), name: name || "", obs: "", measures: { values: {}, custom: [] } }; }
+function fichaFix(f, c){
+  if (!Array.isArray(f.garments) || !f.garments.length) f.garments = [newGarment(c.garment)];
+  f.garments = f.garments.slice(0, 2);
+  f.garments.forEach(g => {
+    if (!GARMENT_TYPES.some(t => t[0] === g.type)) g.type = "otra";
+    if (typeof g.name !== "string") g.name = "";
+    if (typeof g.obs !== "string") g.obs = "";
+    if (!g.measures || typeof g.measures !== "object") g.measures = {};
+    if (!g.measures.values || typeof g.measures.values !== "object") g.measures.values = {};
+    if (!Array.isArray(g.measures.custom)) g.measures.custom = [];
+  });
+  f.garments[0].name = typeof c.garment === "string" ? c.garment : ""; // the card's text is the source for Prenda 1
+  if (!Array.isArray(f.materials)) f.materials = [];
+  if (!Array.isArray(f.images)) f.images = [];
+  return f;
+}
+// Read-only view (a fixed copy; never mutates stored data, so rendering cannot make data look changed).
+function fichaView(c){ return fichaFix(c.ficha ? clone(c.ficha) : { garments: [] }, c); }
+function ensureFicha(c){ if (!c.ficha || typeof c.ficha !== "object") c.ficha = {}; return fichaFix(c.ficha, c); }
+function hasMeasures(f){
+  return f.garments.some(g => Object.values(g.measures.values).some(v => typeof v === "number" && isFinite(v)));
+}
+function groupNameOf(path){ const m = /^(groups\.\d+)\./.exec(path); const g = m && get(m[1]); return g && has(g.name) ? g.name : ""; }
+const fmtNum = v => String(v).replace(".", ",");
+function measLabels(g){
+  const t = MEAS_TPL[g.type] || MEAS_TPL.otra;
+  return { main: t.main, sleeves: t.sleeves, custom: g.measures.custom };
+}
+
+/* ---- store helpers ---- */
+// Mutate the client's ficha with undo + persist; redraw = also repaint the open screens.
+function fichaMut(fn, redraw = true){
+  const c = FICHA.path && get(FICHA.path); if (!c) return;
+  snapshot();
+  const f = ensureFicha(c);
+  fn(c, f);
+  data.updated = today(); persist(); renderApp();
+  if (redraw){ renderFicha(); if (FICHA.meas) renderMeas(); }
+}
+// Keeps the step-2 gate coherent: materials flag = every material (at least one) delivered. Never touches stage.step.
+function syncMaterialsGate(c, f){
+  if (!f.materials.length) return;
+  const all = f.materials.every(m => m.done);
+  const st = stageOf(c);
+  if (st.materials !== all) c.stage = Object.assign({}, c.stage || {}, st, { materials: all });
+}
+function fichaSet(key, val){ // text edits (no redraw)
+  const c = FICHA.path && get(FICHA.path); if (!c) return;
+  const f = ensureFicha(c), p = key.split(":");
+  if (p[0] === "name") c.name = val;
+  else if (p[0] === "g"){ const g = f.garments[+p[1]]; if (!g) return; g[p[2]] = val; if (+p[1] === 0 && p[2] === "name") c.garment = val; }
+  else if (p[0] === "m"){ const m = f.materials[+p[1]]; if (m) m.t = val; }
+}
+
+/* ---- open / close (history-aware) ---- */
+function openFicha(path){
+  const c = get(path); if (!c || typeof c !== "object") return;
+  FICHA.path = path; FICHA.edit = false; FICHA.meas = false; measUI.sleeves = {}; measUI.adding = null;
+  window.history.pushState({ fv: 1 }, "");
+  fzEl("fichaRoot").hidden = false; fzEl("fichaRoot").scrollTop = 0;
+  renderFicha();
+}
+function openMeas(){
+  FICHA.meas = true; measUI.adding = null;
+  window.history.pushState({ fv: 2 }, "");
+  fzEl("measRoot").hidden = false; fzEl("measRoot").scrollTop = 0; renderMeas();
+}
+function closeMeasUi(){ FICHA.meas = false; fzEl("measRoot").hidden = true; fzEl("measRoot").innerHTML = ""; }
+function closeFichaUi(){
+  closeMeasUi(); closeLightbox();
+  FICHA.path = null; FICHA.edit = false;
+  fzEl("fichaRoot").hidden = true; fzEl("fichaRoot").innerHTML = "";
+  renderApp();
+}
+function fzBack(){ // "Volver" goes through the browser history so the Android back key behaves the same
+  const d = (window.history.state && window.history.state.fv) || 0;
+  if (d > 0) window.history.back(); else if (FICHA.meas) closeMeasUi(); else closeFichaUi();
+}
+window.addEventListener("popstate", e => {
+  const d = (e.state && e.state.fv) || 0;
+  closeLightbox();
+  if (d < 2 && FICHA.meas){ closeMeasUi(); renderFicha(); }
+  if (d < 1 && FICHA.path) closeFichaUi();
+});
+if (window.history.state && window.history.state.fv) window.history.replaceState(null, "");
+
+/* ---- ficha screen ---- */
+function fzActive(root){ const a = document.activeElement; return !!(a && root.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
+function renderFichaSafe(){ // called after every global render(); never steals focus from a field being typed in
+  if (!FICHA.path || fzActive(fzEl("fichaRoot")) || fzActive(fzEl("measRoot"))) return;
+  renderFicha(); if (FICHA.meas) renderMeas();
+}
+function garmentHtml(g, i, ed){
+  const ro = ed ? "" : " readonly";
+  const opts = GARMENT_TYPES.map(([id, t]) => `<option value="${id}"${g.type === id ? " selected" : ""}>${t}</option>`).join("");
+  return `<section class="fz-sec"><div class="fz-h"><h3>Prenda ${i + 1}</h3>${i === 1 && ed ? `<button type="button" class="fz-btn del" data-fa="delG">Quitar prenda</button>` : ""}</div>
+    <label class="fz-lbl" for="fzt${i}">Tipo</label><select id="fzt${i}" data-ff="g:${i}:type"${ed ? "" : " disabled"}>${opts}</select>
+    <label class="fz-lbl" for="fzn${i}">Nombre de la prenda</label><input type="text" id="fzn${i}" data-ff="g:${i}:name" value="${esc(g.name)}" placeholder="Ej: Saco de lana" autocomplete="off"${ro}>
+    <label class="fz-lbl" for="fzo${i}">Observaciones</label><textarea id="fzo${i}" data-ff="g:${i}:obs" rows="3" placeholder="${ed ? "Detalles de la prenda…" : ""}"${ro}>${esc(g.obs)}</textarea></section>`;
+}
+function imagesHtml(f, ed){
+  const tiles = f.images.map((im, i) => {
+    const src = imgFull.get(im.id) || imgThumb.get(im.id), err = imgState.get(im.id) === "error";
+    const inner = src ? `<img alt="${esc(im.name || "Imagen")}" src="${src}">` : err ? "⚠ Reintentar" : "Cargando…";
+    return `<div class="fz-imgwrap"><button type="button" class="fz-img${err && !src ? " err" : ""}" data-fa="viewImg" data-id="${esc(im.id)}" data-img="${esc(im.id)}" aria-label="Ver imagen">${inner}</button>${ed ? `<button type="button" class="fz-x" data-fa="delImg" data-i="${i}" aria-label="Borrar imagen">✕</button>` : ""}</div>`;
+  }).join("");
+  return `<section class="fz-sec"><div class="fz-h"><h3>Imágenes</h3><small>${f.images.length}</small></div>
+    ${f.images.length ? `<div class="fz-imgs">${tiles}</div>` : `<p class="fz-note" style="margin:0">Todavía no hay imágenes.</p>`}
+    <button type="button" class="fz-btn main wide" data-fa="addImg">+ Agregar imagen</button>
+    ${HAS_SERVER ? "" : `<p class="fz-note">Las imágenes necesitan conexión con el servidor. Ingresá el código de acceso para usarlas.</p>`}</section>`;
+}
+function renderFicha(){
+  const root = fzEl("fichaRoot");
+  const c = FICHA.path && get(FICHA.path);
+  if (!c || typeof c !== "object"){
+    if (FICHA.path){ closeFichaUi(); const d = (window.history.state && window.history.state.fv) || 0; if (d) window.history.go(-d); }
+    return;
+  }
+  const f = fichaView(c), ed = FICHA.edit, ro = ed ? "" : " readonly";
+  const top = root.scrollTop;
+  const done = f.materials.filter(m => m.done).length;
+  const mats = f.materials.map((m, i) => `<div class="fz-mat"><button type="button" class="fz-cb" role="checkbox" aria-checked="${m.done ? "true" : "false"}" data-fa="tick" data-i="${i}"${ed ? "" : " disabled"} aria-label="Entregado">${m.done ? "✓" : ""}</button>
+      <input type="text" data-ff="m:${i}" value="${esc(m.t)}" autocomplete="off" aria-label="Material"${ro}>${ed ? `<button type="button" class="fz-x" data-fa="delMat" data-i="${i}" aria-label="Quitar material">✕</button>` : ""}</div>`).join("");
+  root.innerHTML = `<div class="fz-bar"><button type="button" data-fa="back">← Volver</button><span class="ttl">Ficha técnica</span>
+      <button type="button" class="${ed ? "on" : ""}" data-fa="edit">${ed ? "✓ Listo" : "✏️ Editar"}</button></div>
+    <div class="fz-body">
+      <section class="fz-sec"><span class="fz-lbl" style="margin-top:0">Agrupación</span><div class="fz-val">${esc(groupNameOf(FICHA.path) || "—")}</div>
+        <label class="fz-lbl" for="fzname">Nombre</label><input type="text" id="fzname" data-ff="name" value="${esc(c.name)}" autocomplete="off"${ro}></section>
+      ${f.garments.map((g, i) => garmentHtml(g, i, ed)).join("")}
+      ${f.garments.length < 2 && ed ? `<button type="button" class="fz-btn wide" style="margin:-4px 0 12px" data-fa="addG">+ Agregar segunda prenda</button>` : ""}
+      <section class="fz-sec"><div class="fz-h"><h3>Materiales</h3><small>${f.materials.length ? `${done} de ${f.materials.length} entregados` : ""}</small></div>
+        ${mats || `<p class="fz-note" style="margin:0 0 6px">Sin materiales cargados.</p>`}
+        ${ed ? `<div class="fz-add"><input type="text" id="fzNewMat" placeholder="Nuevo material" autocomplete="off" aria-label="Nuevo material"><button type="button" class="fz-btn main" data-fa="addMat">Agregar</button></div>` : (f.materials.length ? `<p class="fz-note">Para tildar o cambiar materiales, tocá «Editar».</p>` : "")}</section>
+      <section class="fz-sec"><button type="button" class="fz-link-row" data-fa="meas"><span>Medidas ${hasMeasures(f) ? `<span class="fz-tick" aria-label="Con medidas cargadas">✓</span>` : ""}</span><span aria-hidden="true">›</span></button></section>
+      ${imagesHtml(f, ed)}
+    </div>`;
+  root.scrollTop = top;
+  hydrateImages(f);
+}
+
+/* ---- measurements screen ---- */
+function measRow(gi, label, val, removable){
+  return `<div class="fz-meas"><span>${esc(label)}</span><input type="text" class="fz-num" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="${esc(label)}" data-mg="${gi}" data-ml="${esc(label)}" value="${val == null ? "" : fmtNum(val)}">${removable ? `<button type="button" class="fz-x" data-fa="delMeas" data-g="${gi}" data-l="${esc(label)}" aria-label="Quitar medida">✕</button>` : ""}</div>`;
+}
+function renderMeas(){
+  const root = fzEl("measRoot");
+  const c = FICHA.path && get(FICHA.path);
+  if (!c || typeof c !== "object") return;
+  const f = fichaView(c), top = root.scrollTop;
+  const sections = f.garments.map((g, gi) => {
+    const L = measLabels(g), v = g.measures.values;
+    const hasSleeveVal = L.sleeves.some(l => typeof v[l] === "number");
+    const open = measUI.sleeves[gi] != null ? measUI.sleeves[gi] : hasSleeveVal;
+    const typeName = (GARMENT_TYPES.find(t => t[0] === g.type) || [])[1] || "";
+    let h = `<section class="fz-sec"><div class="fz-h"><h3>Prenda ${gi + 1}${has(g.name) ? ` — ${esc(g.name)}` : ""}</h3><small>${esc(typeName)}</small></div>`;
+    h += L.main.map(l => measRow(gi, l, v[l], false)).join("");
+    if (L.sleeves.length){
+      h += `<button type="button" class="fz-btn wide" data-fa="sleeves" data-g="${gi}" aria-expanded="${open}">Mangas ${open ? "▴" : "▾"}</button>`;
+      if (open) h += L.sleeves.map(l => measRow(gi, l, v[l], false)).join("");
+    }
+    h += L.custom.map(l => measRow(gi, l, v[l], true)).join("");
+    if (!L.main.length && !L.custom.length) h += `<p class="fz-note" style="margin:0 0 4px">Esta prenda no tiene medidas predefinidas. Agregá las que necesites.</p>`;
+    h += measUI.adding === gi
+      ? `<div class="fz-add"><input type="text" id="fzNewMeas" data-g="${gi}" placeholder="Nombre de la medida" autocomplete="off" aria-label="Nombre de la medida"><button type="button" class="fz-btn main" data-fa="addMeasOk" data-g="${gi}">Agregar</button><button type="button" class="fz-btn" data-fa="addMeasNo">Cancelar</button></div>`
+      : `<button type="button" class="fz-btn wide" data-fa="addMeas" data-g="${gi}">+ Agregar medida</button>`;
+    return h + `</section>`;
+  }).join("");
+  root.innerHTML = `<div class="fz-bar"><button type="button" data-fa="back">← Volver</button><span class="ttl">Medidas</span></div>
+    <div class="fz-body"><p class="fz-note" style="margin:0 0 10px">${esc(c.name || "")} · cada valor se guarda al salir de la casilla.</p>${sections}</div>`;
+  root.scrollTop = top;
+  if (measUI.adding != null){ const el = fzEl("fzNewMeas"); if (el) el.focus(); }
+}
+function parseMeasure(raw){
+  const s = String(raw).trim().replace(/\s+/g, "").replace(",", ".");
+  if (s === "") return { empty: true };
+  if (!/^\d{1,5}(\.\d+)?$/.test(s)) return { bad: true };
+  return { v: Math.round(Number(s) * 100) / 100 };
+}
+function setMeasure(gi, label, raw, el){
+  const r = parseMeasure(raw);
+  const c = FICHA.path && get(FICHA.path); if (!c) return;
+  const cur = fichaView(c).garments[gi]; if (!cur) return;
+  const old = cur.measures.values[label];
+  if (r.bad){ toast("Ingresá un número válido (por ejemplo 52,5)."); el.value = old == null ? "" : fmtNum(old); return; }
+  if (r.empty ? old == null : old === r.v){ el.value = r.empty ? "" : fmtNum(r.v); return; }
+  snapshot();
+  const g = ensureFicha(c).garments[gi];
+  if (r.empty) delete g.measures.values[label]; else g.measures.values[label] = r.v;
+  el.value = r.empty ? "" : fmtNum(r.v);
+  data.updated = today(); persist(); renderApp();
+}
+function addCustomMeasure(gi, label){
+  label = String(label || "").trim().replace(/\s+/g, " ");
+  if (!label){ toast("Escribí el nombre de la medida."); return; }
+  const c = FICHA.path && get(FICHA.path); if (!c) return;
+  const g = fichaView(c).garments[gi]; if (!g) return;
+  const L = measLabels(g);
+  if ([].concat(L.main, L.sleeves, L.custom).some(l => normName(l) === normName(label))){ toast("Esa medida ya existe en la prenda."); return; }
+  measUI.adding = null;
+  fichaMut((cc, f) => { f.garments[gi].measures.custom.push(label); });
+}
+
+/* ---- images ---- */
+async function apiCall(fn, ...args){
+  try { return await api(fn, ...args); }
+  catch (e){ if (e && e.code === "auth") onAuthLost(); throw e; }
+}
+let imgQueue = [], imgActive = 0;
+function loadThumb(id){
+  if (!HAS_SERVER || imgThumb.has(id) || imgFull.has(id) || imgState.get(id) === "loading") return;
+  imgState.set(id, "loading"); imgQueue.push(id); pumpImg();
+}
+function pumpImg(){
+  while (imgActive < 2 && imgQueue.length){
+    const id = imgQueue.shift(); imgActive++;
+    apiCall("getImage", id, "thumb")
+      .then(r => { imgThumb.set(id, `data:${r.mime};base64,${r.data}`); imgState.delete(id); })
+      .catch(() => { imgState.set(id, "error"); })
+      .then(() => { imgActive--; paintImg(id); pumpImg(); });
+  }
+}
+function paintImg(id){
+  document.querySelectorAll("[data-img]").forEach(el => {
+    if (el.dataset.img !== id) return;
+    const src = imgFull.get(id) || imgThumb.get(id), err = imgState.get(id) === "error";
+    el.classList.toggle("err", err && !src);
+    if (src) el.innerHTML = `<img alt="" src="${src}">`; else el.textContent = err ? "⚠ Reintentar" : "Cargando…";
+  });
+}
+function hydrateImages(f){ f.images.forEach(im => { if (!imgThumb.has(im.id) && !imgFull.has(im.id) && imgState.get(im.id) !== "error") loadThumb(im.id); }); }
+function loadImg(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(url); res(im); };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("No se pudo leer la imagen.")); };
+    im.src = url;
+  });
+}
+async function compressImage(file){
+  const im = await loadImg(file), w0 = im.naturalWidth, h0 = im.naturalHeight;
+  if (!w0 || !h0) throw new Error("No se pudo leer la imagen.");
+  const k = Math.min(1, IMG_MAX / Math.max(w0, h0));
+  const cv = document.createElement("canvas"); cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k);
+  const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+  let q = IMG_QUALITY, blob;
+  for (;;){
+    blob = await new Promise(r => cv.toBlob(r, "image/jpeg", q));
+    if (!blob) throw new Error("No se pudo procesar la imagen.");
+    if (blob.size <= 3 * 1024 * 1024 || q <= 0.4) break;
+    q -= 0.2;
+  }
+  return blob;
+}
+function blobToBase64(blob){
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = () => rej(new Error("No se pudo leer la imagen.")); r.readAsDataURL(blob); });
+}
+async function addImages(files){
+  if (!HAS_SERVER){ toast("Las imágenes necesitan conexión con el servidor."); return; }
+  const path = FICHA.path;
+  for (const file of files){
+    if (!/^image\//.test(file.type)){ toast("El archivo no es una imagen."); continue; }
+    try {
+      toast("Subiendo imagen…", 60000);
+      const b64 = await blobToBase64(await compressImage(file));
+      const name = (file.name || "foto").replace(/\.[^.]+$/, "") + ".jpg";
+      const r = await apiCall("uploadImage", b64, "image/jpeg", name);
+      const c = get(path);
+      if (!c || typeof c !== "object"){ apiCall("deleteImage", r.id).catch(() => {}); toast("La ficha ya no existe; la imagen no se guardó."); return; }
+      snapshot(); ensureFicha(c).images.push({ id: r.id, name });
+      imgFull.set(r.id, "data:image/jpeg;base64," + b64);
+      data.updated = today(); persist(); renderApp();
+      if (FICHA.path === path) renderFicha();
+      toast("Imagen agregada.");
+    } catch (err){ toast("No se pudo subir la imagen: " + ((err && err.message) || "error desconocido")); }
+  }
+}
+async function deleteImageAt(i){
+  const c = FICHA.path && get(FICHA.path); if (!c) return;
+  const im = fichaView(c).images[i]; if (!im) return;
+  if (!HAS_SERVER){ toast("Borrar imágenes necesita conexión con el servidor."); return; }
+  if (!confirm("¿Borrar esta imagen? No se puede deshacer.")) return;
+  toast("Borrando imagen…", 30000);
+  try { await apiCall("deleteImage", im.id); }
+  catch (err){
+    if (!/No se encontr/.test((err && err.message) || "")){ toast("No se pudo borrar la imagen: " + ((err && err.message) || "error desconocido")); return; }
+  }
+  imgThumb.delete(im.id); imgFull.delete(im.id); imgState.delete(im.id);
+  fichaMut((cc, f) => { const k = f.images.findIndex(x => x.id === im.id); if (k >= 0) f.images.splice(k, 1); });
+  toast("Imagen borrada.");
+}
+let lbId = null;
+function openLightbox(id){
+  lbId = id; fzEl("fzLb").hidden = false;
+  fzEl("fzLbImg").src = imgFull.get(id) || imgThumb.get(id) || "";
+  if (!imgFull.has(id) && HAS_SERVER){
+    apiCall("getImage", id, "full").then(r => {
+      imgFull.set(id, `data:${r.mime};base64,${r.data}`); paintImg(id);
+      if (lbId === id) fzEl("fzLbImg").src = imgFull.get(id);
+    }).catch(() => { if (lbId === id) toast("No se pudo cargar la imagen completa."); });
+  }
+}
+function closeLightbox(){ lbId = null; const lb = fzEl("fzLb"); if (lb && !lb.hidden){ lb.hidden = true; fzEl("fzLbImg").removeAttribute("src"); } }
+
+/* ---- events ---- */
+document.addEventListener("click", e => {
+  // A tap on a client card (outside edit mode) opens its ficha; interactive children keep their own behavior.
+  if (EDIT) return;
+  const card = e.target.closest(".card[data-ficha]"); if (!card) return;
+  if (e.target.closest("[data-act],button,a,input,select,textarea")) return;
+  if (String(getSelection()).trim()) return;
+  openFicha(card.dataset.ficha);
+});
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-fa]");
+  if (!t || !(fzEl("fichaRoot").contains(t) || fzEl("measRoot").contains(t))) return;
+  const a = t.dataset.fa, i = Number(t.dataset.i), gi = Number(t.dataset.g);
+  if (a === "back") return fzBack();
+  if (a === "meas") return openMeas();
+  if (a === "viewImg"){
+    if (imgState.get(t.dataset.id) === "error"){ imgState.delete(t.dataset.id); paintImg(t.dataset.id); loadThumb(t.dataset.id); return; }
+    return openLightbox(t.dataset.id);
+  }
+  if (a === "addImg"){ if (!HAS_SERVER){ toast("Las imágenes necesitan conexión con el servidor."); return; } fzEl("fzFile").click(); return; }
+  if (a === "sleeves"){
+    const c = get(FICHA.path), g = c && fichaView(c).garments[gi]; if (!g) return;
+    const cur = measUI.sleeves[gi] != null ? measUI.sleeves[gi] : measLabels(g).sleeves.some(l => typeof g.measures.values[l] === "number");
+    measUI.sleeves[gi] = !cur; return renderMeas();
+  }
+  if (a === "addMeas"){ measUI.adding = gi; return renderMeas(); }
+  if (a === "addMeasNo"){ measUI.adding = null; return renderMeas(); }
+  if (a === "addMeasOk") return addCustomMeasure(gi, fzEl("fzNewMeas") && fzEl("fzNewMeas").value);
+  if (a === "delMeas"){
+    const label = t.dataset.l;
+    if (!confirm(`¿Quitar la medida «${label}»?`)) return;
+    return fichaMut((c, f) => { const g = f.garments[gi]; if (!g) return; g.measures.custom = g.measures.custom.filter(l => l !== label); delete g.measures.values[label]; });
+  }
+  if (a === "edit"){ if (document.activeElement) document.activeElement.blur(); FICHA.edit = !FICHA.edit; return renderFicha(); }
+  if (!FICHA.edit) return; // everything below only works under the ficha's own "Editar"
+  if (a === "tick") return fichaMut((c, f) => { const m = f.materials[i]; if (m){ m.done = !m.done; syncMaterialsGate(c, f); } });
+  if (a === "delMat") return fichaMut((c, f) => { f.materials.splice(i, 1); syncMaterialsGate(c, f); });
+  if (a === "addMat"){
+    const el = fzEl("fzNewMat"), txt = el ? el.value.trim().replace(/\s+/g, " ") : "";
+    if (!txt){ toast("Escribí el nombre del material."); return; }
+    return fichaMut((c, f) => { f.materials.push({ t: txt, done: false }); syncMaterialsGate(c, f); });
+  }
+  if (a === "addG") return fichaMut((c, f) => { if (f.garments.length < 2) f.garments.push(newGarment("")); });
+  if (a === "delG"){ if (!confirm("¿Quitar la segunda prenda con sus observaciones y medidas?")) return; return fichaMut((c, f) => { f.garments.splice(1); }); }
+  if (a === "delImg") return deleteImageAt(i);
+});
+function fichaRootHas(el){ return fzEl("fichaRoot").contains(el); }
+let fzSnapKey = "";
+document.addEventListener("input", e => {
+  const el = e.target, k = el.dataset && el.dataset.ff;
+  if (!k || !FICHA.edit || el.tagName === "SELECT" || !fichaRootHas(el)) return;
+  if (fzSnapKey !== k){ snapshot(); fzSnapKey = k; }
+  fichaSet(k, el.value); persist();
+});
+document.addEventListener("focusout", e => {
+  const el = e.target, k = el.dataset && el.dataset.ff;
+  if (!k || !fichaRootHas(el) || el.tagName === "SELECT") return;
+  fzSnapKey = ""; data.updated = today(); renderApp();
+});
+document.addEventListener("change", e => {
+  const el = e.target;
+  if (el.id === "fzFile"){ const files = Array.from(el.files || []); el.value = ""; if (files.length) addImages(files); return; }
+  if (el.dataset && el.dataset.ml != null && fzEl("measRoot").contains(el)){ setMeasure(Number(el.dataset.mg), el.dataset.ml, el.value, el); return; }
+  if (el.tagName === "SELECT" && el.dataset.ff && FICHA.edit && fichaRootHas(el)){ const key = el.dataset.ff, v = el.value; fichaMut(() => fichaSet(key, v)); }
+});
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  if (e.key === "Enter" && t.id === "fzNewMat"){ e.preventDefault(); const b = document.querySelector('[data-fa="addMat"]'); if (b) b.click(); }
+  else if (e.key === "Enter" && t.id === "fzNewMeas"){ e.preventDefault(); addCustomMeasure(Number(t.dataset.g), t.value); }
+  else if (e.key === "Enter" && t.classList && t.classList.contains("fz-num")){ e.preventDefault(); t.blur(); }
+  else if (e.key === "Escape" && FICHA.path){ if (lbId) closeLightbox(); else fzBack(); }
+});
+fzEl("fzLb").addEventListener("click", closeLightbox);
 
 let wasEdit = false;
 window.addEventListener("beforeprint", () => { wasEdit = EDIT; if (EDIT){ EDIT = false; render(); } });
