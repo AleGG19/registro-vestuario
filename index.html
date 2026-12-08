@@ -61,7 +61,7 @@
   .legend .ok{color:var(--ok);font-weight:700} .legend .pend{color:var(--warn)}
 
   /* ---------- TASK PLAN ---------- */
-  .plan{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3.5mm}
+  .plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3.5mm}
   .plan .col{border-radius:3mm;padding:3mm 3.5mm;break-inside:avoid}
   .plan .col h3{font-size:11.5pt;margin-bottom:2mm}
   .c-a{background:var(--plum-soft);--c:var(--plum)} .c-a h3{color:var(--plum)}
@@ -86,21 +86,27 @@
   .clients-label{font-family:Georgia,serif;font-size:10.5pt;color:var(--muted);margin:0 0 2mm;font-style:italic}
   .grid{display:grid;gap:3mm}
   .g1{grid-template-columns:1fr}
-  .g2{grid-template-columns:1fr 1fr}
-  .g3{grid-template-columns:1fr 1fr 1fr}
-  .pair{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
-  .block-top{display:grid;grid-template-columns:1fr 1.25fr;gap:3mm;margin-bottom:3mm}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm}
+  .block-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:3mm;margin-bottom:3mm}
 
   /* ---------- CARD ---------- */
-  .card{border:1px solid var(--line);border-radius:3mm;padding:2.4mm 3.2mm;background:#fff;break-inside:avoid;display:flex;flex-direction:column;position:relative}
+  .card{border:1px solid var(--line);border-radius:3mm;padding:2.4mm 3.2mm;background:#fff;break-inside:avoid;display:flex;flex-direction:column;position:relative;min-width:0;overflow-wrap:break-word;container-type:inline-size}
   .card.tasks{background:var(--info-soft);border-color:transparent}
   .card.tasks .who{color:var(--info);font-size:11pt}
   .card .who{font-family:Georgia,serif;font-size:13pt;color:var(--ink);line-height:1.1}
   .card .what{font-size:8.6pt;color:var(--gold);text-transform:uppercase;letter-spacing:.08em;margin:.6mm 0 2mm;font-weight:600}
-  .money{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5mm;margin:1mm 0 2mm}
+  .money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5mm;margin:1mm 0 2mm}
   .money div{background:#faf7fa;border-radius:1.8mm;padding:1mm 2mm}
   .money .lbl{display:block;font-size:6.8pt;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
-  .money b{font-size:10pt;font-weight:600}
+  .money b{font-size:10pt;font-weight:600;white-space:nowrap}
+  /* Narrow cards (3 per row): stack the amounts as label/value rows instead of squeezing 3 columns. */
+  @container (max-width: 285px){
+    .money{grid-template-columns:1fr;gap:1mm}
+    .money div{display:flex;justify-content:space-between;align-items:baseline;gap:2mm;padding:.8mm 2mm}
+    .money .lbl{display:inline;white-space:nowrap}
+  }
   .money .saldo b{color:var(--warn)}
   .money .saldo.zero b{color:var(--ok)}
   .money .tbc b{color:var(--muted);font-style:italic;font-weight:normal}

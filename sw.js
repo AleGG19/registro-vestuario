@@ -1,5 +1,5 @@
 /* Service worker: app shell offline. Bump CACHE when shipping changes to cached files. */
-const CACHE = "vestuario-shell-v14";
+const CACHE = "vestuario-shell-v15";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "icons/icon-maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon.png"];
 
