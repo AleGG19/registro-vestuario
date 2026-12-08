@@ -1512,16 +1512,17 @@ function renderMeas(){
     const open = measUI.sleeves[gi] != null ? measUI.sleeves[gi] : hasSleeveVal;
     const typeName = (GARMENT_TYPES.find(t => t[0] === g.type) || [])[1] || "";
     let h = `<section class="fz-sec"><div class="fz-h"><h3>Prenda ${gi + 1}${has(g.name) ? ` — ${esc(g.name)}` : ""}</h3><small>${esc(typeName)}</small></div>`;
+    // Custom measures and "+ Agregar medida" belong to the garment body; the sleeves list goes last.
     h += L.main.map(l => measRow(gi, l, v[l], false)).join("");
-    if (L.sleeves.length){
-      h += `<button type="button" class="fz-btn wide" data-fa="sleeves" data-g="${gi}" aria-expanded="${open}">Mangas ${open ? "▴" : "▾"}</button>`;
-      if (open) h += L.sleeves.map(l => measRow(gi, l, v[l], false)).join("");
-    }
     h += L.custom.map(l => measRow(gi, l, v[l], true)).join("");
     if (!L.main.length && !L.custom.length) h += `<p class="fz-note" style="margin:0 0 4px">Esta prenda no tiene medidas predefinidas. Agregá las que necesites.</p>`;
     h += measUI.adding === gi
       ? `<div class="fz-add"><input type="text" id="fzNewMeas" data-g="${gi}" placeholder="Nombre de la medida" autocomplete="off" aria-label="Nombre de la medida"><button type="button" class="fz-btn main" data-fa="addMeasOk" data-g="${gi}">Agregar</button><button type="button" class="fz-btn" data-fa="addMeasNo">Cancelar</button></div>`
       : `<button type="button" class="fz-btn wide" data-fa="addMeas" data-g="${gi}">+ Agregar medida</button>`;
+    if (L.sleeves.length){
+      h += `<button type="button" class="fz-btn wide" data-fa="sleeves" data-g="${gi}" aria-expanded="${open}">Mangas ${open ? "▴" : "▾"}</button>`;
+      if (open) h += L.sleeves.map(l => measRow(gi, l, v[l], false)).join("");
+    }
     return h + `</section>`;
   }).join("");
   root.innerHTML = `<div class="fz-bar"><button type="button" data-fa="back">← Volver</button><span class="ttl">Medidas</span></div>
