@@ -1323,13 +1323,13 @@ document.getElementById("bMore").onclick = () => {
 
 /* ===================== FICHA TÉCNICA ===================== */
 // client.ficha = {
-//   garments: [{type:"saco"|"pantalon"|"pollera"|"otra", name, obs, measures:{values:{label:number}, custom:[label]}}]
+//   garments: [{type:"levita"|"chaqueta"|"saco"|"pantalon"|"pollera"|"otra", name, obs, measures:{values:{label:number}, custom:[label]}}]
 //             (1 or 2 items; item 0 name mirrors client.garment, which stays the card's text)
 //   materials: [{t, done}],
 //   images: [{id, name}]   (id = Google Drive file id; the bytes live in Drive)
 // }
 // A missing client.ficha is derived on the fly from client.garment and only stored on the first edit.
-const GARMENT_TYPES = [["saco","Levita / chaqueta / saco"],["pantalon","Pantalón"],["pollera","Pollera"],["otra","Otra"]];
+const GARMENT_TYPES = [["levita","Levita"],["chaqueta","Chaqueta"],["saco","Saco"],["pantalon","Pantalón"],["pollera","Pollera"],["otra","Otra"]];
 const MEAS_TPL = {
   saco: {
     main: ["Contorno cuello","Contorno pecho","Contorno cintura","Contorno cadera","Altura hombro","Ancho espalda","Largo cintura","Largo total","Altura escote","Largo delantero"],
@@ -1339,6 +1339,8 @@ const MEAS_TPL = {
   pollera: { main: ["Contorno cintura","Contorno cadera","Alto cadera","Largo total"], sleeves: [] },
   otra: { main: [], sleeves: [] }
 };
+// Levita and chaqueta share the saco measurement list.
+MEAS_TPL.levita = MEAS_TPL.chaqueta = MEAS_TPL.saco;
 const FICHA = { path: null, edit: false, meas: false };
 const measUI = { sleeves: {}, adding: null };
 const IMG_MAX = 1600, IMG_QUALITY = 0.8;
@@ -1347,7 +1349,9 @@ const fzEl = id => document.getElementById(id);
 
 function guessType(s){
   const n = normName(s);
-  if (/levita|chaqueta|saco/.test(n)) return "saco";
+  if (/levita/.test(n)) return "levita";
+  if (/chaqueta/.test(n)) return "chaqueta";
+  if (/saco/.test(n)) return "saco";
   if (/pantal/.test(n)) return "pantalon";
   if (/pollera/.test(n)) return "pollera";
   return "otra";
