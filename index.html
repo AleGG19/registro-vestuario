@@ -195,6 +195,38 @@
   .stg-back:hover{background:#ffe9b8}
   body.editing .stg-back{display:inline-block}
 
+  /* ---------- PRIORITY BOX, FILTER, NEXT TASKS ---------- */
+  ul.check li.hasp{padding-right:8mm}
+  .pri{position:absolute;right:0;top:-.6mm;font:inherit;font-size:12pt;line-height:1;border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0 1mm}
+  .pri.on{color:var(--gold)}
+  .pri:hover{color:var(--gold)}
+  .prio{background:var(--gold-soft);border:1px solid #ecd9b3;--c:var(--gold);border-radius:3mm;padding:3mm 3.5mm;margin:0 0 4mm}
+  .prio h3{font-size:11.5pt;color:var(--gold);margin-bottom:1.5mm}
+  .prio h3 small{font-family:"Segoe UI",sans-serif;font-size:8pt;color:var(--muted);margin-left:2mm}
+  .prio ul.check li:last-child{margin-bottom:0}
+  .prio-empty{margin:0;color:var(--muted);font-style:italic;font-size:9pt}
+  .flt{margin:0 0 6mm}
+  .flt-head{display:flex;align-items:center;justify-content:space-between;gap:3mm;width:100%;font:inherit;font-family:Georgia,serif;font-size:12pt;color:var(--plum);background:var(--plum-soft);border:1px solid var(--line);border-radius:3mm;padding:2.5mm 4mm;cursor:pointer;text-align:left}
+  .flt-head small{font-family:"Segoe UI",sans-serif;font-size:8.5pt;color:var(--muted)}
+  .flt-opts{display:flex;flex-wrap:wrap;gap:2mm;margin:3mm 0 2mm}
+  .flt-opts button{font:inherit;font-size:9pt;border:1px solid var(--line);background:#fff;color:var(--plum);border-radius:10mm;padding:1.4mm 3.2mm;cursor:pointer}
+  .flt-opts button.on{background:var(--plum);color:#fff;border-color:var(--plum)}
+  .flt-opts button i{font-style:normal;opacity:.7;margin-left:1mm}
+  .flt-res{background:var(--info-soft);--c:var(--info);border-radius:3mm;padding:3mm 3.5mm}
+  .flt-res h3{font-size:11pt;color:var(--info);margin-bottom:2mm}
+  .flt-res ul.check li:last-child{margin-bottom:0}
+  .flt-empty{margin:0;color:var(--muted);font-style:italic}
+  .next ol.pend{margin:.8mm 0 0}
+  .next .hand{margin-top:2mm;padding-top:1.5mm;border-top:1px dotted #c9d0e3}
+  .ncbar{margin:6mm 0 14mm;text-align:center}
+  .ncbar .btn{min-width:60%}
+  .done-modal{z-index:130}
+  .done-modal .box{text-align:center;align-items:center;max-width:420px}
+  .done-modal .big{font-size:34pt;line-height:1}
+  .done-modal p{margin:0;font-size:11.5pt}
+  .done-modal ul{margin:0;padding:0;list-style:none;font-size:11.5pt}
+  .done-modal ul li{margin:2px 0}
+
   /* ---------- EDIT MODE ---------- */
   .ed{outline:none;border-radius:1mm}
   body.editing .ed{background:#fffbe6;box-shadow:0 0 0 1px #ecd98f;cursor:text;min-width:6mm;display:inline-block}
@@ -331,6 +363,19 @@
   .fz-meas{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
   .fz-meas span{flex:1 1 0;min-width:0}
   .fz .fz-meas input.fz-num{flex:0 0 96px;width:96px;text-align:right}
+  .fz-tgl{font:inherit;font-family:Georgia,serif;font-size:12.5pt;color:var(--plum);background:transparent;border:0;padding:6px 0;margin:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:44px}
+  .fz-prev{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+  .fz-prev .fz-imgwrap{flex:0 1 220px;max-width:100%;width:100%}
+  .fz-prev .fz-imgwrap.solo{flex-basis:320px}
+  .fz-prev .fz-img{aspect-ratio:4/3}
+  .fz-prev .fz-img img{object-fit:contain;background:#faf8fa}
+  .fz-asm{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
+  .fz-asm .fz-mat{margin-bottom:6px}
+  .fz-asm textarea{min-height:60px}
+  .fz-asm.done .fz-asm-t{text-decoration:line-through;opacity:.6}
+  .fz-err{color:#a03c2c;font-size:10pt;margin:6px 0 0}
+  .fz-chk{display:flex;align-items:center;gap:8px;margin:10px 0 2px;min-height:44px}
+  .fz-chk input{width:22px;height:22px}
   .fz-lb{position:fixed;inset:0;z-index:118;background:rgba(20,15,25,.93);display:flex;align-items:center;justify-content:center;cursor:pointer}
   .fz-lb img{max-width:100%;max-height:100%;object-fit:contain}
   .fz-lb button{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;font:inherit;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#ffffff33;color:#fff;cursor:pointer}
@@ -339,7 +384,7 @@
   .newpage{break-before:page}
   @media print{
     html{background:#fff}
-    .toolbar,.hint,.ctl,.add,.addbar,.stg-back,.agenda,.modal,.toast,.gate,.fz,.fz-lb{display:none!important}
+    .toolbar,.hint,.ctl,.add,.addbar,.stg-back,.agenda,.modal,.toast,.gate,.fz,.fz-lb,.flt,.pri,.ncbar{display:none!important}
     .page{margin:0;padding:0;box-shadow:none;max-width:none}
   }
   @media screen{ .newpage{margin-top:10mm} }
@@ -386,6 +431,12 @@
     .pay-box input{font-size:16px;min-height:40px;width:130px}
     .pay-box button{min-height:40px;font-size:10.5pt;padding:0 14px}
     .stg-back{min-height:34px;font-size:10pt;padding:0 10px}
+    ul.check li.hasp{padding-right:40px}
+    .pri{font-size:20px;min-width:36px;min-height:36px;top:-8px;right:-4px}
+    .prio,.flt-res{padding:12px}
+    .flt-head{padding:10px 14px;font-size:12pt}
+    .flt-opts button{min-height:38px;font-size:10.5pt;padding:4px 12px}
+    .ncbar .btn{width:100%}
     .stg .dots i{width:10px;height:10px}
     ul.st li .ic{min-width:22px}
     body.editing ul.st li .ic{min-height:24px}
@@ -438,6 +489,8 @@
 <div class="fz" id="measRoot" hidden></div>
 <div class="fz-lb" id="fzLb" hidden><img id="fzLbImg" alt="Imagen"><button type="button" aria-label="Cerrar">✕ Cerrar</button></div>
 <input type="file" id="fzFile" accept="image/*" hidden>
+<div class="fz" id="newRoot" hidden></div>
+<div class="modal done-modal" id="doneModal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="doneTtl"><div class="big" aria-hidden="true">🩷</div><h3 id="doneTtl">¡Felicitaciones!</h3><div id="doneMsg"></div><button type="button" class="btn main" id="doneOk">OK</button></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="gate" id="gate" hidden>
   <form class="gate-card" id="gateForm" autocomplete="off">
@@ -579,9 +632,37 @@ let saveTimer = null, retryTimer = null;
 const SAVE_DELAY = 1200, RETRY_DELAY = 15000, REFRESH_EVERY = 180000;
 
 function load(){
-  try { const s = ls.get(KEY); if (s) { const d = JSON.parse(s); if (d && d.groups && d.tasks) return d; } } catch(e) {}
+  try { const s = ls.get(KEY); if (s) { const d = JSON.parse(s); if (d && d.groups && d.tasks) return migrateData(d); } } catch(e) {}
   return clone(DEFAULT);
 }
+// Backward-compatible upgrades applied in memory on read; they only add fields, never drop existing ones.
+//  - client.stage2: second garment's stage, copied from garment 1 the first time a 2-garment client is seen
+//  - tasks.<kind>[].id: stable id for manual tasks (used by the priority box)
+//  - priority: list of stable item keys
+function migrateData(d){
+  if (!d || typeof d !== "object") return d;
+  (d.groups || []).forEach(g => ((g && g.blocks) || []).forEach(b => ((b && b.clients) || []).forEach(c => {
+    if (!c || typeof c !== "object") return;
+    const gs = c.ficha && c.ficha.garments;
+    if (Array.isArray(gs) && gs.length >= 2 && !(c.stage2 && typeof c.stage2 === "object")){
+      const st = stageOf(c);
+      c.stage2 = { step: st.step, pattern: st.pattern };
+    }
+  })));
+  // Deterministic ids (kind + position) so every device migrating the same server copy gets identical data.
+  Object.keys(d.tasks || {}).forEach(k => {
+    const arr = d.tasks[k]; if (!Array.isArray(arr)) return;
+    const used = new Set(arr.map(x => x && x.id).filter(Boolean));
+    arr.forEach((x, i) => {
+      if (!x || typeof x !== "object" || x.id) return;
+      let id = `${k}${i}`; if (used.has(id)) id = newId();
+      x.id = id; used.add(id);
+    });
+  });
+  if (!Array.isArray(d.priority)) d.priority = [];
+  return d;
+}
+function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function isValid(d){ return d && typeof d === "object" && Array.isArray(d.groups) && d.tasks; }
 
 function setSync(kind, text){
@@ -635,6 +716,7 @@ function pushNow(){
 function adoptServer(res, conflict){
   let d; try { d = JSON.parse(res.json); } catch(e){ return; }
   if (!isValid(d)) return;
+  migrateData(d);
   const changed = JSON.stringify(d) !== JSON.stringify(data);
   if (conflict && changed) ls.set(KEY_DISCARDED, JSON.stringify(data)); // keep dropped local edits recoverable
   data = d; serverUpdatedAt = res.updatedAt;
@@ -686,7 +768,11 @@ setInterval(() => { if (document.visibilityState === "visible") refreshFromServe
 
 function today(){ return new Date().toLocaleDateString("es-AR",{day:"numeric",month:"long",year:"numeric"}); }
 function snapshot(){ history.push(JSON.stringify(data)); if (history.length > 60) history.shift(); }
-function commit(){ data.updated = today(); persist(); render(); }
+function commit(){
+  data.updated = today();
+  if (Array.isArray(data.priority) && data.priority.length){ const v = validPriority(); if (v.length !== data.priority.length) data.priority = v; } // drop resolved references
+  persist(); render();
+}
 
 /* ===================== PATH HELPERS ===================== */
 function get(path){ return path.split(".").reduce((o,k)=> o == null ? undefined : o[k], data); }
@@ -701,14 +787,16 @@ function parentOf(path){ const ks = path.split("."); const i = +ks.pop(); return
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt = n => "$" + Number(n).toLocaleString("es-AR");
 const has = v => v != null && String(v).trim() !== "";
+// Uppercase the first letter of free text (applied when the user saves it, never to stored data on read).
+const capFirst = s => typeof s === "string" ? s.replace(/^(\s*)(\p{Ll})/u, (_, w, l) => w + l.toUpperCase()) : s;
 // Editable text
 function E(path, ph="", cls=""){
-  return `<span class="ed ${cls}" data-k="${path}" data-ph="${esc(ph)}" contenteditable="${EDIT?"plaintext-only":"false"}" spellcheck="${EDIT}">${esc(get(path))}</span>`;
+  return `<span class="ed ${cls}" data-k="${path}" data-ph="${esc(ph)}" contenteditable="${EDIT?"plaintext-only":"false"}" autocapitalize="sentences" spellcheck="${EDIT}">${esc(get(path))}</span>`;
 }
 // Editable money amount
 function N(path, ph="—"){
   const v = get(path);
-  return `<span class="ed num" data-k="${path}" data-ph="${ph}" contenteditable="${EDIT?"plaintext-only":"false"}">${v == null ? "" : fmt(v)}</span>`;
+  return `<span class="ed num" data-k="${path}" data-ph="${ph}" contenteditable="${EDIT?"plaintext-only":"false"}" autocapitalize="off" inputmode="numeric">${v == null ? "" : fmt(v)}</span>`;
 }
 function ctl(path, opts={}){
   if (!EDIT) return "";
@@ -732,13 +820,48 @@ function textList(path, items, addLabel){
 }
 
 /* ===================== CLIENT STEP TRACKING ===================== */
-// client.stage = {step: 1..6 (7 = delivered), materials, pattern}. Missing/invalid stage = step 1.
+// client.stage = {step: 1..6 (7 = delivered), materials, pattern} is garment 1's stage AND the client-level materials flag.
+// client.stage2 = {step, pattern} is garment 2's stage (only for clients with two garments in the ficha).
+// Materials are per client: once delivered they satisfy the materials half of step 2 for every garment.
+// Missing/invalid stage = step 1.
 const STEP_NAMES = ["Entrevista y medidas","Materiales y molde","Base para la prueba","Prueba con el cliente","Confección, ensamble y cierre","Entrega"];
 const DELIVERED = 7;
 function stageOf(c){
   const s = (c && c.stage && typeof c.stage === "object") ? c.stage : {};
   const n = Math.trunc(Number(s.step));
   return { step: n >= 1 && n <= DELIVERED ? n : 1, materials: s.materials === true, pattern: s.pattern === true };
+}
+function garmentCount(c){ const g = c && c.ficha && c.ficha.garments; return Array.isArray(g) && g.length >= 2 ? 2 : 1; }
+// Short label for a garment: its type ("Levita", "Pantalón"), or its name for type "otra". Duplicates get " 1"/" 2".
+function garmentLabel(c, gi){
+  const gs = (c.ficha && Array.isArray(c.ficha.garments)) ? c.ficha.garments : [];
+  const one = i => {
+    const g = gs[i] || {}, t = GARMENT_TYPES.find(x => x[0] === g.type);
+    if (t && t[0] !== "otra") return t[1];
+    const n = i === 0 && has(c.garment) ? c.garment : g.name;
+    return has(n) ? String(n).trim() : `Prenda ${i + 1}`;
+  };
+  const l = one(gi);
+  return garmentCount(c) > 1 && one(0) === one(1) ? `${l} ${gi + 1}` : l;
+}
+function stageOfG(c, gi){
+  const base = stageOf(c);
+  if (gi === 0) return base;
+  const s = (c && c.stage2 && typeof c.stage2 === "object") ? c.stage2 : null;
+  if (!s) return Object.assign({}, base); // not materialized yet: starts where garment 1 is
+  const n = Math.trunc(Number(s.step));
+  return { step: n >= 1 && n <= DELIVERED ? n : 1, materials: base.materials, pattern: s.pattern === true };
+}
+function clientStages(c){ return Array.from({ length: garmentCount(c) }, (_, gi) => stageOfG(c, gi)); }
+// Step used to order a client's rows: the least advanced garment.
+function clientStep(c){ return Math.min(...clientStages(c).map(s => s.step)); }
+function setGarmentStage(c, gi, step, pattern){
+  if (gi === 0) c.stage = Object.assign({}, c.stage || {}, stageOf(c), { step, pattern });
+  else c.stage2 = Object.assign({}, c.stage2 || {}, { step, pattern });
+}
+// A garment sitting at step 2 with both halves done moves on to step 3.
+function advanceReady(c){
+  clientStages(c).forEach((st, gi) => { if (st.step === 2 && st.materials && st.pattern) setGarmentStage(c, gi, 3, true); });
 }
 // Pure transition: returns the new normalized stage for "next" | "materials" | "pattern" | "back".
 function stageNext(st, what){
@@ -760,20 +883,32 @@ function stageNext(st, what){
   r.step++;
   return r;
 }
-function stageAct(path, what){
+function stageAct(path, what, gi){
   const c = get(path); if (!c || typeof c !== "object") return;
-  snapshot(); c.stage = stageNext(stageOf(c), what); commit();
+  gi = gi === 1 && garmentCount(c) > 1 ? 1 : 0;
+  const before = stepCounts();
+  snapshot();
+  const cur = stageOfG(c, gi), nx = stageNext(cur, what);
+  c.stage = Object.assign({}, c.stage || {}, stageOf(c));
+  setGarmentStage(c, gi, nx.step, nx.pattern);
+  if (nx.materials !== cur.materials) c.stage.materials = nx.materials;
+  advanceReady(c);
+  commit(); notifyStepsDone(before);
 }
 function stageLabel(st){
   if (st.step >= DELIVERED) return "Entregado";
   return `Paso ${st.step} de 6 — ${STEP_NAMES[st.step-1]}`;
 }
 function stageIndicator(c, p){
-  const st = stageOf(c), fin = st.step >= DELIVERED;
-  const dots = STEP_NAMES.map((_,i)=>`<i class="${fin||i+1<st.step?"done":i+1===st.step?"cur":""}"></i>`).join("");
-  const extra = st.step === 2 ? ` (materiales ${st.materials?"✓":"☐"}, molde ${st.pattern?"✓":"☐"})` : "";
-  const back = st.step > 1 ? `<button type="button" class="stg-back" data-act="stage" data-k="${p}" data-s="back" title="Volver un paso">↶ Paso anterior</button>` : "";
-  return `<div class="stg ${fin?"fin":""}"><span class="dots" aria-hidden="true">${dots}</span><span class="lbl">${esc(stageLabel(st))}${extra}</span>${back}</div>`;
+  const many = garmentCount(c) > 1;
+  return clientStages(c).map((st, gi) => {
+    const fin = st.step >= DELIVERED;
+    const dots = STEP_NAMES.map((_,i)=>`<i class="${fin||i+1<st.step?"done":i+1===st.step?"cur":""}"></i>`).join("");
+    const extra = st.step === 2 ? ` (materiales ${st.materials?"✓":"☐"}, molde ${st.pattern?"✓":"☐"})` : "";
+    const back = st.step > 1 ? `<button type="button" class="stg-back" data-act="stage" data-k="${p}" data-s="back" data-g="${gi}" title="Volver un paso">↶ Paso anterior</button>` : "";
+    const who = many ? `<b>${esc(garmentLabel(c, gi))}:</b> ` : "";
+    return `<div class="stg ${fin?"fin":""}"><span class="dots" aria-hidden="true">${dots}</span><span class="lbl">${who}${esc(stageLabel(st))}${extra}</span>${back}</div>`;
+  }).join("");
 }
 // Automatic plan items derived from each client's stage (prod/coord) and amounts (admin).
 // Installment plan: null when the client has no usable cuotas, else the next unpaid one ({done:true} when all are covered).
@@ -793,27 +928,40 @@ function autoItems(kind){
   const num = v => (typeof v === "number" && isFinite(v)) ? v : null;
   data.groups.forEach((g,gi) => (g.blocks||[]).forEach((b,bi) => (b.clients||[]).forEach((c,ci) => {
     if (!has(c.name)) return;
-    const path = `groups.${gi}.blocks.${bi}.clients.${ci}`, st = stageOf(c);
-    const it = (s, text) => out.push({ path, s, text, name: c.name, garment: c.garment, step: st.step });
+    const path = `groups.${gi}.blocks.${bi}.clients.${ci}`, stages = clientStages(c), many = stages.length > 1;
+    const cstep = Math.min(...stages.map(s => s.step)), nm = normName(c.name);
+    // gi = garment index (null = client-level item); disc keeps the priority key from matching a different later task.
+    const it = (s, text, o = {}) => {
+      const g = o.gi == null ? null : o.gi, per = g != null && many && !o.cl;
+      out.push({ path, s, text: per ? `${text} — ${garmentLabel(c, g)}` : text, name: c.name, garment: many ? "" : c.garment,
+        step: o.step != null ? o.step : cstep, gi: g == null ? 0 : g, sk: o.sk || null,
+        key: `a:${nm}|${g == null || o.cl ? "c" : g}|${s}${o.disc != null ? "|" + o.disc : ""}` });
+    };
     if (kind === "admin"){
       const plan = cuotaPlan(c);
-      if (plan){ if (!plan.done) it("paynext", `Cuota ${plan.i+1} de ${plan.n}: ${fmt(plan.amount)}.`); return; }
+      if (plan){ if (!plan.done) it("paynext", `Cuota ${plan.i+1} de ${plan.n}: ${fmt(plan.amount)}.`, { disc: plan.i }); return; }
       const total = num(c.total), paid = num(c.paid) || 0;
       if (!total || total <= 0) it("paytotal", "Falta definir el presupuesto o registrar el importe.");
       else if (paid <= 0) it("payhalf", `Seña pendiente (total ${fmt(total)}).`);
       else if (paid < total) it("payfull", `Saldo pendiente: ${fmt(total - paid)}.`);
       return;
     }
-    if (st.step >= DELIVERED) return;
-    if (kind === "prod"){
-      if (st.step === 2 && !st.pattern) it("pattern", "Armado de molde");
-      else if (st.step === 3) it("next", "Base para la prueba");
-      else if (st.step === 5) it("next", "Confección, ensamble y cierre");
-    } else if (kind === "coord"){
-      if (st.step === 1) it("next", "Entrevista y toma de medidas");
-      else if (st.step === 2 && !st.materials) it("materials", "Entrega de los materiales");
-      else if (st.step === 4) it("next", "Prueba de vestuario");
-      else if (st.step === 6) it("next", "Entrega del trabajo terminado");
+    stages.forEach((st, g) => {
+      if (st.step >= DELIVERED) return;
+      const o = { gi: g, step: st.step, disc: st.step, sk: String(st.step) };
+      if (kind === "prod"){
+        if (st.step === 2 && !st.pattern) it("pattern", "Armado de molde", { gi: g, step: 2, sk: "2b" });
+        else if (st.step === 3) it("next", "Base para la prueba", o);
+        else if (st.step === 5) it("next", "Confección, ensamble y cierre", o);
+      } else if (kind === "coord"){
+        if (st.step === 1) it("next", "Entrevista y toma de medidas", o);
+        else if (st.step === 4) it("next", "Prueba de vestuario", o);
+        else if (st.step === 6) it("next", "Entrega del trabajo terminado", o);
+      }
+    });
+    if (kind === "coord"){ // materials are delivered once per client, whichever garment is waiting for them
+      const mg = stages.findIndex(s => s.step === 2 && !s.materials);
+      if (mg >= 0) it("materials", "Entrega de los materiales", { gi: mg, cl: true, step: 2, sk: "2a" });
     }
   })));
   // Order by workflow step (delivered last); Array.sort is stable, so ties keep group order.
@@ -839,13 +987,40 @@ function paySave(path){
 }
 function payCancel(){ payEdit = null; payDraft = ""; payHint = ""; render(); }
 function focusPayInput(){ const el = document.querySelector(".pay-in"); if (el){ el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch(e){} } }
-function autoLi(x){
+function autoLi(x, box, noStar){
   const open = x.s === "paytotal" && payEdit === x.path;
-  const box = open ? `<span class="pay-box"><input class="pay-in" type="text" inputmode="numeric" data-k="${x.path}" value="${esc(payDraft)}" placeholder="Importe total" aria-label="Importe total de ${esc(x.name)}"><button type="button" data-act="paysave" data-k="${x.path}">Guardar</button><button type="button" data-act="paycancel">Cancelar</button>${payHint?`<span class="pay-hint">${esc(payHint)}</span>`:""}</span>` : "";
-  return `<li class="auto"><span class="cb ${open?"on":""}" data-act="${x.s.startsWith("pay")?"pay":"stage"}" data-k="${x.path}" data-s="${x.s}" title="Tildar"></span><span class="txt"><b>${esc(x.name)}</b>${has(x.garment)?`<small>${esc(x.garment)}</small>`:""}<span class="tx">${esc(x.text)}</span>${box}</span></li>`;
+  const pbox = open ? `<span class="pay-box"><input class="pay-in" type="text" inputmode="numeric" data-k="${x.path}" value="${esc(payDraft)}" placeholder="Importe total" aria-label="Importe total de ${esc(x.name)}"><button type="button" data-act="paysave" data-k="${x.path}">Guardar</button><button type="button" data-act="paycancel">Cancelar</button>${payHint?`<span class="pay-hint">${esc(payHint)}</span>`:""}</span>` : "";
+  const star = !noStar && x.key;
+  return `<li class="auto${star?" hasp":""}"><span class="cb ${open?"on":""}" data-act="${x.s.startsWith("pay")?"pay":"stage"}" data-k="${x.path}" data-s="${x.s}" data-g="${x.gi||0}" title="Tildar"></span><span class="txt"><b>${esc(x.name)}</b>${has(x.garment)?`<small>${esc(x.garment)}</small>`:""}<span class="tx">${esc(x.text)}</span>${pbox}</span>${star ? prioStar(x.key) : ""}</li>`;
 }
 
 /* ===================== CLIENT CARD ===================== */
+// The card's "Próxima tarea" is derived from the client's open pending items: workflow items per garment, then
+// payments, then open manual tasks matched to this client. The hand-written c.next list is never deleted:
+// editable in edit mode, and shown as a fallback only when nothing is pending and the client is not delivered.
+let PEND = null; // path -> [text], rebuilt on every renderApp
+function buildPending(){
+  const by = {}, push = (path, t) => { if (!(path in by)) by[path] = []; by[path].push(t); };
+  stepItems().forEach(x => push(x.path, x.text));
+  autoItems("admin").forEach(x => push(x.path, x.text));
+  (data.tasks.prod || []).concat(data.tasks.coord || [], data.tasks.admin || []).forEach(x => {
+    if (!x || x.done || !has(x.text)) return;
+    const m = matchClient(x.who); if (m) push(m.path, x.text);
+  });
+  return by;
+}
+function nextTasksHtml(c, p){
+  const pend = (PEND || buildPending())[p] || [], nx = c.next || [];
+  const fallback = !pend.length && nx.length && clientStep(c) < DELIVERED;
+  if (!pend.length && !EDIT && !fallback) return "";
+  const list = pend.length ? pend : (fallback && !EDIT ? nx : []);
+  let h = `<div class="next"><div><b>${list.length>1?"Próximas tareas":"Próxima tarea"}</b>`;
+  if (list.length === 1) h += esc(list[0]);
+  else if (list.length) h += `<ol class="pend">${list.map(t => `<li>${esc(t)}</li>`).join("")}</ol>`;
+  else if (EDIT) h += `<span class="sub-label">Sin pendientes abiertos</span>`;
+  if (EDIT) h += `<div class="hand"><span class="sub-label">Notas escritas a mano (opcional)</span>${textList(p+".next", nx, "nota")}</div>`;
+  return h + `</div></div>`;
+}
 function clientCard(c, p){
   let h = `<div class="card${EDIT?"":" fz-link"}" data-ficha="${p}">${ctl(p,{confirm:`¿Borrar la ficha de ${c.name||"esta persona"}?`})}`;
   if (has(c.pill && c.pill.text) || EDIT){
@@ -882,11 +1057,7 @@ function clientCard(c, p){
 
   h += stList(p+".items", c.items, "línea de estado");
 
-  const nx = c.next || [];
-  if (nx.length || EDIT){
-    h += `<div class="next"><div><b>${nx.length>1?"Próximas tareas":"Próxima tarea"}</b>${
-      nx.length===1 && !EDIT ? esc(nx[0]) : textList(p+".next", nx, "próxima tarea")}</div></div>`;
-  }
+  h += nextTasksHtml(c, p);
   if (cu.length){
     const tot = cu.reduce((s,q)=> s + (Number(q.amount)||0), 0);
     h += `<div class="foot">Total de las cuotas: <b>${fmt(tot)}</b>.</div>`;
@@ -946,45 +1117,123 @@ function blockHtml(b, p){
 /* ===================== SECTIONS ===================== */
 function secTitle(n, t){ return `<div class="sec-title"><span class="n">${n}</span><h2>${t}</h2></div>`; }
 
-// Workflow step of the single client a manual task's "who" refers to (null when none or ambiguous).
+// Client a manual task's "who" refers to ({c, path}, or null when none or ambiguous).
 function normName(v){ return String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase(); }
-function manualStep(who){
+function matchClient(who){
   const w = normName(who); if (!w) return null;
   const hits = [];
-  data.groups.forEach(g => (g.blocks||[]).forEach(b => (b.clients||[]).forEach(c => {
+  data.groups.forEach((g,gi) => (g.blocks||[]).forEach((b,bi) => (b.clients||[]).forEach((c,ci) => {
     const n = normName(c.name); if (!n) return;
     const m = n.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
-    if (n === w || (m && (m[1] === w || m[2].trim() === w))) hits.push(c);
+    if (n === w || (m && (m[1] === w || m[2].trim() === w))) hits.push({ c, path: `groups.${gi}.blocks.${bi}.clients.${ci}` });
   })));
-  return hits.length === 1 ? stageOf(hits[0]).step : null;
+  return hits.length === 1 ? hits[0] : null;
 }
-// Auto items and manual tasks interleaved by step: per step, auto first, then manual in array order; unmatched manual last.
-function planRows(k){
-  const autos = autoItems(k), manual = data.tasks[k].map((x,i) => ({ x, i, step: manualStep(x.who) }));
+function manualStep(who){ const m = matchClient(who); return m ? clientStep(m.c) : null; }
+
+// Rows of one plan column, in display order: [{key, step, html(inBox)}]. Auto items and manual tasks interleaved by step:
+// per step, auto first, then manual in array order; unmatched manual last. key = stable reference used by the priority box.
+function planItems(k){
+  const autos = autoItems(k), manual = (data.tasks[k] || []).map((x,i) => ({ x, i, step: manualStep(x.who) }));
   const rows = [];
+  const auto = a => rows.push({ key: a.key, step: a.step, html: box => autoLi(a, box) });
+  const man = m => rows.push({ key: m.x.done || !m.x.id ? null : "m:" + m.x.id, step: m.step, html: box => manualLi(m.x, k, m.i, box) });
   for (let st = 1; st <= DELIVERED; st++){
-    autos.filter(a => a.step === st).forEach(a => rows.push(autoLi(a)));
-    manual.filter(m => m.step === st).forEach(m => rows.push(manualLi(m.x, k, m.i)));
+    autos.filter(a => a.step === st).forEach(auto);
+    manual.filter(m => m.step === st).forEach(man);
   }
-  manual.filter(m => m.step == null).forEach(m => rows.push(manualLi(m.x, k, m.i)));
-  return rows.join("");
+  manual.filter(m => m.step == null).forEach(man);
+  return rows;
 }
-function manualLi(x, k, i){
-  const p = `tasks.${k}.${i}`;
-  return `<li class="${x.done?"done":""}"><span class="cb ${x.done?"on":""}" data-act="toggle" data-k="${p}" title="Tildar"></span><span class="txt">${
-    (has(x.who)||EDIT)?`<b>${E(p+".who","Quién")}</b>`:""}<span class="tx">${E(p+".text","Tarea")}</span></span>${ctl(p)}</li>`;
+function planRows(k){ return planItems(k).map(r => r.html(false)).join(""); }
+function manualLi(x, k, i, box){
+  const p = `tasks.${k}.${i}`, key = !x.done && x.id ? "m:" + x.id : null;
+  return `<li class="${x.done?"done":""}${key?" hasp":""}"><span class="cb ${x.done?"on":""}" data-act="toggle" data-k="${p}" title="Tildar"></span><span class="txt">${
+    (has(x.who)||EDIT)?`<b>${box ? esc(x.who) : E(p+".who","Quién")}</b>`:""}<span class="tx">${box ? esc(x.text) : E(p+".text","Tarea")}</span></span>${box ? "" : ctl(p)}${key ? prioStar(key) : ""}</li>`;
+}
+
+/* ---- priority box: up to 3 open items picked from any list; stored as stable keys in data.priority ---- */
+const PRIO_MAX = 3, PLAN_KINDS = ["prod","coord","admin"];
+function openItemMap(){
+  const map = {};
+  PLAN_KINDS.forEach(k => planItems(k).forEach(r => { if (r.key && !map[r.key]) map[r.key] = r; }));
+  return map;
+}
+// Keys that still point to an open item (resolved or renamed ones are dropped silently).
+function validPriority(map){
+  map = map || openItemMap();
+  const seen = new Set();
+  return (Array.isArray(data.priority) ? data.priority : []).filter(k => map[k] && !seen.has(k) && seen.add(k)).slice(0, PRIO_MAX);
+}
+function prioStar(key){
+  const on = Array.isArray(data.priority) && data.priority.includes(key) && validPriority().includes(key);
+  return `<button type="button" class="pri${on?" on":""}" data-act="prio" data-pk="${esc(key)}" aria-pressed="${on}" aria-label="${on?"Quitar de pendientes prioritarios":"Marcar como prioritario"}" title="${on?"Quitar de prioritarios":"Marcar como prioritario"}">${on?"★":"☆"}</button>`;
+}
+function togglePriority(key){
+  const map = openItemMap(), valid = validPriority(map), i = valid.indexOf(key);
+  if (i >= 0) valid.splice(i, 1);
+  else {
+    if (!map[key]) return;
+    if (valid.length >= PRIO_MAX){ toast("Ya tenés 3 pendientes prioritarios. Sacá uno con la ★ para marcar otro."); return; }
+    valid.push(key);
+  }
+  snapshot(); data.priority = valid; commit();
+}
+function prioHtml(){
+  const map = openItemMap(), keys = validPriority(map);
+  const rows = keys.map(k => map[k].html(true)).join("");
+  return `<div class="prio"><h3>Pendientes prioritarios<small>${keys.length} de ${PRIO_MAX}</small></h3>${
+    rows ? `<ul class="check">${rows}</ul>` : `<p class="prio-empty">Tocá la ☆ de un pendiente para tenerlo acá (hasta ${PRIO_MAX}). Al tildarlo, desaparece de las dos listas.</p>`}</div>`;
+}
+
+/* ---- step counts, filter and "step finished" notice ---- */
+// 7 buckets: steps 1..6 with step 2 split into materials ("2a") and pattern ("2b"). Admin items belong to no step.
+const STEP_OPTS = [["1","Paso 1 · Entrevista y medidas","Entrevista y toma de medidas"],["2a","Paso 2 · Materiales","Entrega de los materiales"],["2b","Paso 2 · Molde","Armado de molde en papel"],
+  ["3","Paso 3 · Base para la prueba","Base para la prueba"],["4","Paso 4 · Prueba con el cliente","Prueba de vestuario"],["5","Paso 5 · Confección y ensamble","Confección, ensamble y cierre"],["6","Paso 6 · Entrega","Entrega del trabajo terminado"]];
+function stepItems(){ return autoItems("prod").concat(autoItems("coord")).filter(x => x.sk); }
+function stepCounts(){
+  const n = {}; STEP_OPTS.forEach(o => n[o[0]] = 0);
+  stepItems().forEach(x => { if (x.sk in n) n[x.sk]++; });
+  return n;
+}
+// The notice only fires around user actions (stageAct / ficha ticks), never on load or remote refresh.
+function notifyStepsDone(before){
+  const after = stepCounts(), done = STEP_OPTS.filter(o => before[o[0]] > 0 && after[o[0]] === 0);
+  if (done.length) showDone(done.map(o => o[2]));
+}
+function showDone(names){
+  document.getElementById("doneMsg").innerHTML = (names.length > 1 ? `<p>Ya no queda ningún pendiente en estos pasos:</p><ul>${names.map(n => `<li><b>${esc(n)}</b></li>`).join("")}</ul>`
+    : `<p>Ya no queda ningún pendiente de <b>${esc(names[0])}</b> en ninguno de tus clientes.</p>`) + `<p>¡Qué gran trabajo! 🩷</p>`;
+  const m = document.getElementById("doneModal"); m.hidden = false;
+  setTimeout(() => document.getElementById("doneOk").focus({ preventScroll: true }), 30);
+}
+function closeDone(){ document.getElementById("doneModal").hidden = true; }
+
+const FILTER = { open: false, sel: "" };
+function filterHtml(){
+  const counts = stepCounts(), cur = STEP_OPTS.find(o => o[0] === FILTER.sel);
+  let h = `<div class="flt"><button type="button" class="flt-head" data-act="fltToggle" aria-expanded="${FILTER.open}"><span>Filtro de pendientes${cur ? ` · ${esc(cur[1])}` : ""}</span><small>${FILTER.open ? "▴" : "▾"}</small></button>`;
+  if (FILTER.open){
+    h += `<div class="flt-opts">${STEP_OPTS.map(o => `<button type="button" class="${FILTER.sel === o[0] ? "on" : ""}" data-act="fltPick" data-v="${o[0]}">${esc(o[1])}<i>${counts[o[0]]}</i></button>`).join("")}<button type="button" class="${FILTER.sel ? "" : "on"}" data-act="fltPick" data-v="">Todos</button></div>`;
+    if (cur){
+      const items = stepItems().filter(x => x.sk === cur[0]);
+      h += `<div class="flt-res"><h3>${esc(cur[1])}</h3>${items.length ? `<ul class="check">${items.map(x => autoLi(x, false, true)).join("")}</ul>` : `<p class="flt-empty">No quedan pendientes en este paso. 🩷</p>`}</div>`;
+    } else h += `<p class="prio-empty">Elegí un paso para ver sus pendientes agrupados.</p>`;
+  }
+  return h + `</div>`;
 }
 function planHtml(){
   const cols = [["prod","Tareas de producción en el taller","c-a"],["coord","Tareas de coordinación con clientes","c-b"],["admin","Tareas administrativas y de seguimiento","c-c"]];
   return `<div class="section">${secTitle(1,"Plan de trabajo actualizado")}
     <p class="lead">Pendientes separados por tipo de tarea. Tildá cada casilla a medida que se completa.</p>
+    ${prioHtml()}
     <div class="plan">${cols.map(([k,t,c])=>{
       const done = data.tasks[k].filter(x=>x.done).length;
       return `<div class="col ${c}"><h3>${t}</h3>
         <ul class="check">${planRows(k)}</ul>
         ${add("tasks."+k,"task","tarea")}
         ${EDIT && done ? `<button class="add" data-act="clear" data-k="tasks.${k}">Quitar las tildadas</button>`:""}
-      </div>`;}).join("")}</div></div>`;
+      </div>`;}).join("")}</div></div>${filterHtml()}`;
 }
 
 function groupsHtml(){
@@ -1044,21 +1293,62 @@ function criteriaHtml(){
 }
 
 function render(){ renderApp(); renderFichaSafe(); }
+/* ---- keep the viewport where the user is working across full re-renders ---- */
+// lastTap = the element the user most recently touched/focused; after the rebuild we re-find it and keep it at the same
+// viewport offset (so edits above/below never shove the page), falling back to the plain scroll position.
+let lastTap = null;
+function anchorSelector(el){
+  const t = el && el.closest && el.closest("#app [data-k],#app [data-pk],#app [data-ficha]"); if (!t) return null;
+  if (/^(stage|pay|toggle|paysave|paycancel)$/.test(t.dataset.act || "")) return null; // ticks change what the row is: keep plain scroll
+  if (t.dataset.ficha && !t.dataset.k && !t.dataset.pk) return null;
+  const q = v => String(v).replace(/["\\]/g, "\\$&");
+  // The same item can appear in the priority box and in its plan column: scope the selector to where it was touched.
+  const scope = t.closest(".prio") ? ".prio " : t.closest(".flt") ? ".flt " : t.closest(".plan") ? ".plan " : "";
+  if (t.dataset.pk) return `${scope}[data-pk="${q(t.dataset.pk)}"]`;
+  if (t.dataset.k){
+    let sel = `${scope}[data-k="${q(t.dataset.k)}"]`;
+    if (t.dataset.act) sel += `[data-act="${q(t.dataset.act)}"]`;
+    if (t.dataset.s) sel += `[data-s="${q(t.dataset.s)}"]`;
+    if (t.dataset.g) sel += `[data-g="${q(t.dataset.g)}"]`;
+    return sel;
+  }
+  return `[data-ficha="${q(t.dataset.ficha)}"]`;
+}
+["pointerdown","focusin"].forEach(ev => document.addEventListener(ev, e => { lastTap = anchorSelector(e.target); }, true));
+function pickAnchor(){
+  const ax = lastTap && document.querySelector(lastTap);
+  if (ax && document.querySelector("#app").contains(ax)) return { sel: lastTap, top: ax.getBoundingClientRect().top };
+  // No usable element (toolbar tap, a row that is about to disappear...): anchor on the first client card in view.
+  for (const card of document.querySelectorAll("#app .card[data-ficha]")){
+    const r = card.getBoundingClientRect();
+    if (r.bottom > 90 && r.top < window.innerHeight) return { sel: `.card[data-ficha="${card.dataset.ficha}"]`, top: r.top };
+  }
+  return null;
+}
 function renderApp(){
+  const y = window.scrollY, a = pickAnchor();
+  renderAppInner();
+  const nx = a && document.querySelector(a.sel);
+  const target = Math.max(0, nx ? y + nx.getBoundingClientRect().top - a.top : y);
+  if (Math.abs(window.scrollY - target) > 1) window.scrollTo({ top: target, left: 0, behavior: "instant" });
+}
+function renderAppInner(){
   const focusKey = document.activeElement && document.activeElement.dataset && document.activeElement.classList.contains("ed") ? document.activeElement.dataset.k : null;
   const payFocus = !!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("pay-in"));
   document.body.classList.toggle("editing", EDIT);
+  PEND = buildPending();
   document.getElementById("app").innerHTML =
     `<div class="topband"><div><div class="kicker">Taller de confección</div><h1>Registro Maestro de Confección de Vestuario</h1></div>
       <div class="date">Actualización:<br><b>${esc(data.updated)}</b></div></div>`
-    + planHtml() + agendaHtml() + groupsHtml() + summaryHtml() + processHtml() + criteriaHtml();
+    + planHtml() + agendaHtml() + groupsHtml() + summaryHtml() + processHtml() + criteriaHtml()
+    + `<div class="ncbar"><button type="button" class="btn main" data-nc="open">+ Agregar un nuevo cliente</button></div>`;
   const bEdit = document.getElementById("bEdit");
   bEdit.textContent = EDIT ? "✓ Terminar" : "✏️ Editar";
   bEdit.classList.toggle("on", EDIT);
   document.getElementById("bUndo").disabled = !history.length;
   renderAgendaForm(); renderAgendaList();
   if (payFocus) focusPayInput();
-  if (focusKey){ const el = document.querySelector(`[data-k="${focusKey}"].ed`); if (el){ el.focus(); placeCaretEnd(el); } }
+  if (focusKey){ const el = document.querySelector(`[data-k="${focusKey}"].ed`); if (el){ el.focus({ preventScroll: true }); placeCaretEnd(el); } }
 }
 function placeCaretEnd(el){ const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
 
@@ -1144,11 +1434,11 @@ function renderAgendaForm(){
   const dur = [["30","30 minutos"],["60","1 hora"],["90","1 hora y media"],["120","2 horas"],["180","3 horas"],["240","4 horas"]];
   if (!dur.some(([v]) => v === f.durationMin)) dur.push([f.durationMin, f.durationMin + " minutos"]);
   box.innerHTML = `<div class="ag-form">${f.editId ? `<div class="wide ag-form-title">Editar evento</div>` : ""}
-    <label class="wide">Título<input data-af="title" type="text" value="${esc(f.title)}" placeholder="Ej: Prueba de Mili" autocomplete="off"></label>
+    <label class="wide">Título<input data-af="title" type="text" value="${esc(f.title)}" placeholder="Ej: Prueba de Mili" autocomplete="off" autocapitalize="sentences"></label>
     <label>Fecha<input data-af="date" type="date" value="${esc(f.date)}"></label>
     <label>Hora (opcional)<input data-af="time" type="time" value="${esc(f.time)}"></label>
     <label>Duración<select data-af="durationMin">${dur.map(([v,t])=>`<option value="${v}"${f.durationMin===v?" selected":""}>${t}</option>`).join("")}</select></label>
-    <label class="wide">Notas (opcional)<textarea data-af="notes" rows="2">${esc(f.notes)}</textarea></label>
+    <label class="wide">Notas (opcional)<textarea data-af="notes" rows="2" autocapitalize="sentences">${esc(f.notes)}</textarea></label>
     <div class="row-btns"><button class="btn main" data-ag="submit"${f.busy?" disabled":""}>${f.busy?"Guardando…":f.editId?"Guardar cambios":"Guardar evento"}</button>
       <button class="btn" data-ag="toggle">Cancelar</button>
       <span class="ag-msg ${f.err?"err":""}">${esc(f.msg || "Sin hora, se crea como evento de todo el día.")}</span></div>
@@ -1240,7 +1530,7 @@ function submitAgendaEvent(){
   if (!HAS_SERVER){ f.msg = "Ingresá el código de acceso primero."; f.err = true; return renderAgendaForm(); }
   f.busy = true; f.msg = ""; f.err = false; renderAgendaForm();
   const editing = !!f.editId;
-  const payload = {title:f.title.trim(), date:f.date, time:f.time, durationMin:Number(f.durationMin)||60, notes:f.notes};
+  const payload = {title:capFirst(f.title.trim()), date:f.date, time:f.time, durationMin:Number(f.durationMin)||60, notes:capFirst(f.notes)};
   const call = serverRun()
     .withSuccessHandler(() => {
       Object.assign(agendaForm, EMPTY_FORM, {open:false});
@@ -1276,7 +1566,10 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t) return;
   const act = t.dataset.act, k = t.dataset.k;
   if (act === "toggle"){ snapshot(); set(k+".done", !get(k+".done")); return commit(); }
-  if (act === "stage") return stageAct(k, t.dataset.s);
+  if (act === "stage") return stageAct(k, t.dataset.s, Number(t.dataset.g) || 0);
+  if (act === "prio") return togglePriority(t.dataset.pk);
+  if (act === "fltToggle"){ FILTER.open = !FILTER.open; return renderApp(); }
+  if (act === "fltPick"){ FILTER.sel = t.dataset.v || ""; return renderApp(); }
   if (act === "pay") return payAct(k, t.dataset.s);
   if (act === "paysave") return paySave(k);
   if (act === "paycancel") return payCancel();
@@ -1297,11 +1590,12 @@ document.addEventListener("click", e => {
 // Save edited text when leaving a field
 document.addEventListener("focusout", e => {
   const el = e.target; if (!EDIT || !el.classList || !el.classList.contains("ed")) return;
-  const k = el.dataset.k; const raw = el.innerText.replace(/\s+/g," ").trim();
+  const k = el.dataset.k; const raw = el.textContent.replace(/\s+/g," ").trim(); // textContent: innerText would pick up CSS text-transform and rewrite untouched fields
   let v = raw;
   if (el.classList.contains("num")){ const d = raw.replace(/[^\d]/g,""); v = d === "" ? null : Number(d); }
   const old = get(k);
-  if ((old ?? "") === (v ?? "")) return;
+  if ((old ?? "") === (v ?? "")) return; // untouched fields are never rewritten (no silent capitalization of old data)
+  if (typeof v === "string") v = capFirst(v);
   snapshot(); set(k, v); data.updated = today(); persist();
   setTimeout(render, 0); // re-render after focus has moved, keeping it
 });
@@ -1332,6 +1626,7 @@ document.getElementById("bMore").onclick = () => {
 //   garments: [{type:"levita"|"chaqueta"|"saco"|"pantalon"|"pollera"|"otra", name, obs, measures:{values:{label:number}, custom:[label]}}]
 //             (1 or 2 items; item 0 name mirrors client.garment, which stays the card's text)
 //   materials: [{t, done}],
+//   assembly: [{title, obs, done}]   (assembly tasks checklist; optional, defaults to [])
 //   images: [{id, name}]   (id = Google Drive file id; the bytes live in Drive)
 // }
 // A missing client.ficha is derived on the fly from client.garment and only stored on the first edit.
@@ -1347,7 +1642,7 @@ const MEAS_TPL = {
 };
 // Levita and chaqueta share the saco measurement list.
 MEAS_TPL.levita = MEAS_TPL.chaqueta = MEAS_TPL.saco;
-const FICHA = { path: null, edit: false, meas: false };
+const FICHA = { path: null, edit: false, meas: false, openMat: false, openAsm: false };
 const measUI = { sleeves: {}, adding: null };
 const IMG_MAX = 1600, IMG_QUALITY = 0.8;
 const imgThumb = new Map(), imgFull = new Map(), imgState = new Map();
@@ -1376,6 +1671,9 @@ function fichaFix(f, c){
   });
   f.garments[0].name = typeof c.garment === "string" ? c.garment : ""; // the card's text is the source for Prenda 1
   if (!Array.isArray(f.materials)) f.materials = [];
+  if (!Array.isArray(f.assembly)) f.assembly = [];
+  f.assembly = f.assembly.filter(a => a && typeof a === "object");
+  f.assembly.forEach(a => { if (typeof a.title !== "string") a.title = ""; if (typeof a.obs !== "string") a.obs = ""; a.done = a.done === true; });
   if (!Array.isArray(f.images)) f.images = [];
   return f;
 }
@@ -1402,12 +1700,13 @@ function fichaMut(fn, redraw = true){
   data.updated = today(); persist(); renderApp();
   if (redraw){ renderFicha(); if (FICHA.meas) renderMeas(); }
 }
-// Keeps the step-2 gate coherent: materials flag = every material (at least one) delivered. Never touches stage.step.
+// Keeps the step-2 gate coherent: materials flag = every material (at least one) delivered. A garment already waiting
+// at step 2 with its pattern done moves on to step 3 once the materials are complete.
 function syncMaterialsGate(c, f){
   if (!f.materials.length) return;
   const all = f.materials.every(m => m.done);
   const st = stageOf(c);
-  if (st.materials !== all) c.stage = Object.assign({}, c.stage || {}, st, { materials: all });
+  if (st.materials !== all){ c.stage = Object.assign({}, c.stage || {}, st, { materials: all }); advanceReady(c); }
 }
 function fichaSet(key, val){ // text edits (no redraw)
   const c = FICHA.path && get(FICHA.path); if (!c) return;
@@ -1415,12 +1714,13 @@ function fichaSet(key, val){ // text edits (no redraw)
   if (p[0] === "name") c.name = val;
   else if (p[0] === "g"){ const g = f.garments[+p[1]]; if (!g) return; g[p[2]] = val; if (+p[1] === 0 && p[2] === "name") c.garment = val; }
   else if (p[0] === "m"){ const m = f.materials[+p[1]]; if (m) m.t = val; }
+  else if (p[0] === "a"){ const a = f.assembly[+p[1]]; if (a) a[p[2]] = val; }
 }
 
 /* ---- open / close (history-aware) ---- */
 function openFicha(path){
   const c = get(path); if (!c || typeof c !== "object") return;
-  FICHA.path = path; FICHA.edit = false; FICHA.meas = false; measUI.sleeves = {}; measUI.adding = null;
+  FICHA.path = path; FICHA.edit = false; FICHA.meas = false; FICHA.openMat = false; FICHA.openAsm = false; measUI.sleeves = {}; measUI.adding = null;
   window.history.pushState({ fv: 1 }, "");
   fzEl("fichaRoot").hidden = false; fzEl("fichaRoot").scrollTop = 0;
   renderFicha();
@@ -1446,6 +1746,7 @@ window.addEventListener("popstate", e => {
   closeLightbox();
   if (d < 2 && FICHA.meas){ closeMeasUi(); renderFicha(); }
   if (d < 1 && FICHA.path) closeFichaUi();
+  if (d < 1 && NC.open) ncCloseUi();
 });
 if (window.history.state && window.history.state.fv) window.history.replaceState(null, "");
 
@@ -1460,19 +1761,46 @@ function garmentHtml(g, i, ed){
   const opts = GARMENT_TYPES.map(([id, t]) => `<option value="${id}"${g.type === id ? " selected" : ""}>${t}</option>`).join("");
   return `<section class="fz-sec"><div class="fz-h"><h3>Prenda ${i + 1}</h3>${i === 1 && ed ? `<button type="button" class="fz-btn del" data-fa="delG">Quitar prenda</button>` : ""}</div>
     <label class="fz-lbl" for="fzt${i}">Tipo</label><select id="fzt${i}" data-ff="g:${i}:type"${ed ? "" : " disabled"}>${opts}</select>
-    <label class="fz-lbl" for="fzn${i}">Nombre de la prenda</label><input type="text" id="fzn${i}" data-ff="g:${i}:name" value="${esc(g.name)}" placeholder="Ej: Saco de lana" autocomplete="off"${ro}>
-    <label class="fz-lbl" for="fzo${i}">Observaciones</label><textarea id="fzo${i}" data-ff="g:${i}:obs" rows="3" placeholder="${ed ? "Detalles de la prenda…" : ""}"${ro}>${esc(g.obs)}</textarea></section>`;
+    <label class="fz-lbl" for="fzn${i}">Nombre de la prenda</label><input type="text" id="fzn${i}" data-ff="g:${i}:name" value="${esc(g.name)}" placeholder="Ej: Saco de lana" autocomplete="off" autocapitalize="sentences"${ro}>
+    <label class="fz-lbl" for="fzo${i}">Observaciones</label><textarea id="fzo${i}" data-ff="g:${i}:obs" rows="3" autocapitalize="sentences" placeholder="${ed ? "Detalles de la prenda…" : ""}"${ro}>${esc(g.obs)}</textarea></section>`;
 }
-function imagesHtml(f, ed){
-  const tiles = f.images.map((im, i) => {
+function imgTiles(f, ed){
+  return f.images.map((im, i) => {
     const src = imgFull.get(im.id) || imgThumb.get(im.id), err = imgState.get(im.id) === "error";
     const inner = src ? `<img alt="${esc(im.name || "Imagen")}" src="${src}">` : err ? "⚠ Reintentar" : "Cargando…";
-    return `<div class="fz-imgwrap"><button type="button" class="fz-img${err && !src ? " err" : ""}" data-fa="viewImg" data-id="${esc(im.id)}" data-img="${esc(im.id)}" aria-label="Ver imagen">${inner}</button>${ed ? `<button type="button" class="fz-x" data-fa="delImg" data-i="${i}" aria-label="Borrar imagen">✕</button>` : ""}</div>`;
+    return `<div class="fz-imgwrap${f.images.length === 1 ? " solo" : ""}"><button type="button" class="fz-img${err && !src ? " err" : ""}" data-fa="viewImg" data-id="${esc(im.id)}" data-img="${esc(im.id)}" aria-label="Ver imagen">${inner}</button>${ed ? `<button type="button" class="fz-x" data-fa="delImg" data-i="${i}" aria-label="Borrar imagen">✕</button>` : ""}</div>`;
   }).join("");
+}
+// Uploaded images show as a centered preview at the very top of the ficha; the add button stays at the bottom.
+function previewHtml(f, ed){
+  return f.images.length ? `<section class="fz-sec"><div class="fz-prev">${imgTiles(f, ed)}</div></section>` : "";
+}
+function imagesHtml(f){
   return `<section class="fz-sec"><div class="fz-h"><h3>Imágenes</h3><small>${f.images.length}</small></div>
-    ${f.images.length ? `<div class="fz-imgs">${tiles}</div>` : `<p class="fz-note" style="margin:0">Todavía no hay imágenes.</p>`}
+    ${f.images.length ? "" : `<p class="fz-note" style="margin:0">Todavía no hay imágenes.</p>`}
     <button type="button" class="fz-btn main wide" data-fa="addImg">+ Agregar imagen</button>
     ${HAS_SERVER ? "" : `<p class="fz-note">Las imágenes necesitan conexión con el servidor. Ingresá el código de acceso para usarlas.</p>`}</section>`;
+}
+function matsHtml(f, ed, ro){
+  const done = f.materials.filter(m => m.done).length, open = FICHA.openMat;
+  const head = `<div class="fz-h"><h3><button type="button" class="fz-tgl" data-fa="togMat" aria-expanded="${open}">Materiales <span aria-hidden="true">${open ? "▴" : "▾"}</span></button></h3><small>${f.materials.length ? `${done} de ${f.materials.length} entregados` : ""}</small></div>`;
+  if (!open) return `<section class="fz-sec">${head}</section>`;
+  const mats = f.materials.map((m, i) => `<div class="fz-mat"><button type="button" class="fz-cb" role="checkbox" aria-checked="${m.done ? "true" : "false"}" data-fa="tick" data-i="${i}"${ed ? "" : " disabled"} aria-label="Entregado">${m.done ? "✓" : ""}</button>
+      <input type="text" data-ff="m:${i}" value="${esc(m.t)}" autocomplete="off" autocapitalize="sentences" aria-label="Material"${ro}>${ed ? `<button type="button" class="fz-x" data-fa="delMat" data-i="${i}" aria-label="Quitar material">✕</button>` : ""}</div>`).join("");
+  return `<section class="fz-sec">${head}
+    ${mats || `<p class="fz-note" style="margin:0 0 6px">Sin materiales cargados.</p>`}
+    ${ed ? `<div class="fz-add"><input type="text" id="fzNewMat" placeholder="Nuevo material" autocomplete="off" autocapitalize="sentences" aria-label="Nuevo material"><button type="button" class="fz-btn main" data-fa="addMat">Agregar</button></div>` : (f.materials.length ? `<p class="fz-note">Para tildar o cambiar materiales, tocá «Editar».</p>` : "")}</section>`;
+}
+function assemblyHtml(f, ed, ro){
+  const done = f.assembly.filter(a => a.done).length, open = FICHA.openAsm;
+  const head = `<div class="fz-h"><h3><button type="button" class="fz-tgl" data-fa="togAsm" aria-expanded="${open}">Tareas de ensamble <span aria-hidden="true">${open ? "▴" : "▾"}</span></button></h3><small>${f.assembly.length ? `${done} de ${f.assembly.length} resueltas` : ""}</small></div>`;
+  if (!open) return `<section class="fz-sec">${head}</section>`;
+  const rows = f.assembly.map((a, i) => `<div class="fz-asm${a.done ? " done" : ""}"><div class="fz-mat"><button type="button" class="fz-cb" role="checkbox" aria-checked="${a.done ? "true" : "false"}" data-fa="tickAsm" data-i="${i}"${ed ? "" : " disabled"} aria-label="Resuelta">${a.done ? "✓" : ""}</button>
+      <input type="text" class="fz-asm-t" data-ff="a:${i}:title" value="${esc(a.title)}" autocomplete="off" autocapitalize="sentences" placeholder="Título de la tarea" aria-label="Título de la tarea"${ro}>${ed ? `<button type="button" class="fz-x" data-fa="delAsm" data-i="${i}" aria-label="Quitar tarea">✕</button>` : ""}</div>
+      ${ed || has(a.obs) ? `<textarea data-ff="a:${i}:obs" rows="2" autocapitalize="sentences" placeholder="Observaciones" aria-label="Observaciones"${ro}>${esc(a.obs)}</textarea>` : ""}</div>`).join("");
+  return `<section class="fz-sec">${head}
+    ${rows || `<p class="fz-note" style="margin:0 0 6px">Sin tareas de ensamble cargadas.</p>`}
+    ${ed ? `<div class="fz-asm"><input type="text" id="fzNewAsm" placeholder="Título de la nueva tarea" autocomplete="off" autocapitalize="sentences" aria-label="Título de la nueva tarea"><textarea id="fzNewAsmObs" rows="2" autocapitalize="sentences" placeholder="Observaciones (opcional)" aria-label="Observaciones" style="margin-top:6px"></textarea><button type="button" class="fz-btn main wide" data-fa="addAsm">Agregar tarea</button></div>` : (f.assembly.length ? `<p class="fz-note">Para tildar o cambiar tareas, tocá «Editar».</p>` : "")}</section>`;
 }
 function renderFicha(){
   const root = fzEl("fichaRoot");
@@ -1483,21 +1811,18 @@ function renderFicha(){
   }
   const f = fichaView(c), ed = FICHA.edit, ro = ed ? "" : " readonly";
   const top = root.scrollTop;
-  const done = f.materials.filter(m => m.done).length;
-  const mats = f.materials.map((m, i) => `<div class="fz-mat"><button type="button" class="fz-cb" role="checkbox" aria-checked="${m.done ? "true" : "false"}" data-fa="tick" data-i="${i}"${ed ? "" : " disabled"} aria-label="Entregado">${m.done ? "✓" : ""}</button>
-      <input type="text" data-ff="m:${i}" value="${esc(m.t)}" autocomplete="off" aria-label="Material"${ro}>${ed ? `<button type="button" class="fz-x" data-fa="delMat" data-i="${i}" aria-label="Quitar material">✕</button>` : ""}</div>`).join("");
   root.innerHTML = `<div class="fz-bar"><button type="button" data-fa="back">← Volver</button><span class="ttl">Ficha técnica</span>
       <button type="button" class="${ed ? "on" : ""}" data-fa="edit">${ed ? "✓ Listo" : "✏️ Editar"}</button></div>
     <div class="fz-body">
+      ${previewHtml(f, ed)}
       <section class="fz-sec"><span class="fz-lbl" style="margin-top:0">Agrupación</span><div class="fz-val">${esc(groupNameOf(FICHA.path) || "—")}</div>
-        <label class="fz-lbl" for="fzname">Nombre</label><input type="text" id="fzname" data-ff="name" value="${esc(c.name)}" autocomplete="off"${ro}></section>
+        <label class="fz-lbl" for="fzname">Nombre</label><input type="text" id="fzname" data-ff="name" value="${esc(c.name)}" autocomplete="off" autocapitalize="sentences"${ro}></section>
       ${f.garments.map((g, i) => garmentHtml(g, i, ed)).join("")}
       ${f.garments.length < 2 && ed ? `<button type="button" class="fz-btn wide" style="margin:-4px 0 12px" data-fa="addG">+ Agregar segunda prenda</button>` : ""}
-      <section class="fz-sec"><div class="fz-h"><h3>Materiales</h3><small>${f.materials.length ? `${done} de ${f.materials.length} entregados` : ""}</small></div>
-        ${mats || `<p class="fz-note" style="margin:0 0 6px">Sin materiales cargados.</p>`}
-        ${ed ? `<div class="fz-add"><input type="text" id="fzNewMat" placeholder="Nuevo material" autocomplete="off" aria-label="Nuevo material"><button type="button" class="fz-btn main" data-fa="addMat">Agregar</button></div>` : (f.materials.length ? `<p class="fz-note">Para tildar o cambiar materiales, tocá «Editar».</p>` : "")}</section>
+      ${matsHtml(f, ed, ro)}
+      ${assemblyHtml(f, ed, ro)}
       <section class="fz-sec"><button type="button" class="fz-link-row" data-fa="meas"><span>Medidas ${hasMeasures(f) ? `<span class="fz-tick" aria-label="Con medidas cargadas">✓</span>` : ""}</span><span aria-hidden="true">›</span></button></section>
-      ${imagesHtml(f, ed)}
+      ${imagesHtml(f)}
     </div>`;
   root.scrollTop = top;
   hydrateImages(f);
@@ -1523,7 +1848,7 @@ function renderMeas(){
     h += L.custom.map(l => measRow(gi, l, v[l], true)).join("");
     if (!L.main.length && !L.custom.length) h += `<p class="fz-note" style="margin:0 0 4px">Esta prenda no tiene medidas predefinidas. Agregá las que necesites.</p>`;
     h += measUI.adding === gi
-      ? `<div class="fz-add"><input type="text" id="fzNewMeas" data-g="${gi}" placeholder="Nombre de la medida" autocomplete="off" aria-label="Nombre de la medida"><button type="button" class="fz-btn main" data-fa="addMeasOk" data-g="${gi}">Agregar</button><button type="button" class="fz-btn" data-fa="addMeasNo">Cancelar</button></div>`
+      ? `<div class="fz-add"><input type="text" id="fzNewMeas" data-g="${gi}" placeholder="Nombre de la medida" autocomplete="off" autocapitalize="sentences" aria-label="Nombre de la medida"><button type="button" class="fz-btn main" data-fa="addMeasOk" data-g="${gi}">Agregar</button><button type="button" class="fz-btn" data-fa="addMeasNo">Cancelar</button></div>`
       : `<button type="button" class="fz-btn wide" data-fa="addMeas" data-g="${gi}">+ Agregar medida</button>`;
     if (L.sleeves.length){
       h += `<button type="button" class="fz-btn wide" data-fa="sleeves" data-g="${gi}" aria-expanded="${open}">Mangas ${open ? "▴" : "▾"}</button>`;
@@ -1556,7 +1881,7 @@ function setMeasure(gi, label, raw, el){
   data.updated = today(); persist(); renderApp();
 }
 function addCustomMeasure(gi, label){
-  label = String(label || "").trim().replace(/\s+/g, " ");
+  label = capFirst(String(label || "").trim().replace(/\s+/g, " "));
   if (!label){ toast("Escribí el nombre de la medida."); return; }
   const c = FICHA.path && get(FICHA.path); if (!c) return;
   const g = fichaView(c).garments[gi]; if (!g) return;
@@ -1682,6 +2007,8 @@ document.addEventListener("click", e => {
   const a = t.dataset.fa, i = Number(t.dataset.i), gi = Number(t.dataset.g);
   if (a === "back") return fzBack();
   if (a === "meas") return openMeas();
+  if (a === "togMat"){ FICHA.openMat = !FICHA.openMat; return renderFicha(); }
+  if (a === "togAsm"){ FICHA.openAsm = !FICHA.openAsm; return renderFicha(); }
   if (a === "viewImg"){
     if (imgState.get(t.dataset.id) === "error"){ imgState.delete(t.dataset.id); paintImg(t.dataset.id); loadThumb(t.dataset.id); return; }
     return openLightbox(t.dataset.id);
@@ -1702,29 +2029,54 @@ document.addEventListener("click", e => {
   }
   if (a === "edit"){ if (document.activeElement) document.activeElement.blur(); FICHA.edit = !FICHA.edit; return renderFicha(); }
   if (!FICHA.edit) return; // everything below only works under the ficha's own "Editar"
-  if (a === "tick") return fichaMut((c, f) => { const m = f.materials[i]; if (m){ m.done = !m.done; syncMaterialsGate(c, f); } });
-  if (a === "delMat") return fichaMut((c, f) => { f.materials.splice(i, 1); syncMaterialsGate(c, f); });
-  if (a === "addMat"){
-    const el = fzEl("fzNewMat"), txt = el ? el.value.trim().replace(/\s+/g, " ") : "";
-    if (!txt){ toast("Escribí el nombre del material."); return; }
-    return fichaMut((c, f) => { f.materials.push({ t: txt, done: false }); syncMaterialsGate(c, f); });
+  if (a === "tick" || a === "delMat"){
+    const before = stepCounts();
+    if (a === "tick") fichaMut((c, f) => { const m = f.materials[i]; if (m){ m.done = !m.done; syncMaterialsGate(c, f); } });
+    else fichaMut((c, f) => { f.materials.splice(i, 1); syncMaterialsGate(c, f); });
+    return notifyStepsDone(before);
   }
-  if (a === "addG") return fichaMut((c, f) => { if (f.garments.length < 2) f.garments.push(newGarment("")); });
-  if (a === "delG"){ if (!confirm("¿Quitar la segunda prenda con sus observaciones y medidas?")) return; return fichaMut((c, f) => { f.garments.splice(1); }); }
+  if (a === "addMat"){
+    const el = fzEl("fzNewMat"), txt = el ? capFirst(el.value.trim().replace(/\s+/g, " ")) : "";
+    if (!txt){ toast("Escribí el nombre del material."); if (el) el.focus(); return; }
+    const before = stepCounts();
+    fichaMut((c, f) => { f.materials.push({ t: txt, done: false }); syncMaterialsGate(c, f); });
+    focusField("fzNewMat"); // the fresh empty field is ready to type in (inside the tap, so the phone keyboard opens)
+    return notifyStepsDone(before);
+  }
+  if (a === "tickAsm") return fichaMut((c, f) => { const x = f.assembly[i]; if (x) x.done = !x.done; });
+  if (a === "delAsm"){ if (!confirm("¿Quitar esta tarea de ensamble?")) return; return fichaMut((c, f) => { f.assembly.splice(i, 1); }); }
+  if (a === "addAsm"){
+    const el = fzEl("fzNewAsm"), ob = fzEl("fzNewAsmObs"), title = el ? capFirst(el.value.trim().replace(/\s+/g, " ")) : "";
+    if (!title){ toast("Escribí el título de la tarea."); if (el) el.focus(); return; }
+    const obs = ob ? capFirst(ob.value.trim()) : "";
+    fichaMut((c, f) => { f.assembly.push({ title, obs, done: false }); });
+    return focusField("fzNewAsm");
+  }
+  if (a === "addG") return fichaMut((c, f) => {
+    if (f.garments.length < 2){ f.garments.push(newGarment("")); const st = stageOf(c); c.stage2 = { step: st.step, pattern: st.pattern }; } // garment 2 starts at garment 1's step
+  });
+  if (a === "delG"){ if (!confirm("¿Quitar la segunda prenda con sus observaciones y medidas?")) return; return fichaMut((c, f) => { f.garments.splice(1); delete c.stage2; }); }
   if (a === "delImg") return deleteImageAt(i);
 });
+function focusField(id){ const el = fzEl(id); if (el) el.focus(); }
 function fichaRootHas(el){ return fzEl("fichaRoot").contains(el); }
 let fzSnapKey = "";
+const fzEdited = new Set(); // ficha fields the user actually typed in (only those get their first letter capitalized)
 document.addEventListener("input", e => {
   const el = e.target, k = el.dataset && el.dataset.ff;
   if (!k || !FICHA.edit || el.tagName === "SELECT" || !fichaRootHas(el)) return;
   if (fzSnapKey !== k){ snapshot(); fzSnapKey = k; }
-  fichaSet(k, el.value); persist();
+  fzEdited.add(k); fichaSet(k, el.value); persist();
 });
 document.addEventListener("focusout", e => {
   const el = e.target, k = el.dataset && el.dataset.ff;
   if (!k || !fichaRootHas(el) || el.tagName === "SELECT") return;
-  fzSnapKey = ""; data.updated = today(); renderApp();
+  fzSnapKey = "";
+  if (FICHA.edit && fzEdited.has(k) && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")){
+    const v = capFirst(el.value); if (v !== el.value){ el.value = v; fichaSet(k, v); persist(); }
+  }
+  fzEdited.delete(k);
+  data.updated = today(); renderApp();
 });
 document.addEventListener("change", e => {
   const el = e.target;
@@ -1735,11 +2087,113 @@ document.addEventListener("change", e => {
 document.addEventListener("keydown", e => {
   const t = e.target;
   if (e.key === "Enter" && t.id === "fzNewMat"){ e.preventDefault(); const b = document.querySelector('[data-fa="addMat"]'); if (b) b.click(); }
+  else if (e.key === "Enter" && t.id === "fzNewAsm"){ e.preventDefault(); const b = document.querySelector('[data-fa="addAsm"]'); if (b) b.click(); }
   else if (e.key === "Enter" && t.id === "fzNewMeas"){ e.preventDefault(); addCustomMeasure(Number(t.dataset.g), t.value); }
   else if (e.key === "Enter" && t.classList && t.classList.contains("fz-num")){ e.preventDefault(); t.blur(); }
   else if (e.key === "Escape" && FICHA.path){ if (lbId) closeLightbox(); else fzBack(); }
 });
 fzEl("fzLb").addEventListener("click", closeLightbox);
+
+/* ===================== NEW CLIENT (form overlay) ===================== */
+const NC_BLANK = { open: false, group: "", newGroup: "", name: "", g1type: "levita", g1name: "", two: false, g2type: "pantalon", g2name: "", total: "", paid: "", obs: "", err: "" };
+const NC = Object.assign({}, NC_BLANK);
+function ncOpen(){
+  Object.assign(NC, NC_BLANK, { open: true });
+  window.history.pushState({ fv: 1 }, "");
+  const r = fzEl("newRoot"); r.hidden = false; r.scrollTop = 0; ncRender();
+}
+function ncCloseUi(){ NC.open = false; const r = fzEl("newRoot"); r.hidden = true; r.innerHTML = ""; }
+function ncClose(){ if (window.history.state && window.history.state.fv) window.history.back(); else ncCloseUi(); }
+function ncRender(){
+  const r = fzEl("newRoot"), top = r.scrollTop;
+  const gOpts = `<option value="">Elegí una agrupación…</option>` + data.groups.map((g, i) => `<option value="${i}"${NC.group === String(i) ? " selected" : ""}>${esc(has(g.name) ? g.name : `Sin título (${i + 1})`)}</option>`).join("")
+    + `<option value="__new"${NC.group === "__new" ? " selected" : ""}>+ Crear una agrupación nueva</option>`;
+  const tOpts = sel => GARMENT_TYPES.map(([id, t]) => `<option value="${id}"${sel === id ? " selected" : ""}>${t}</option>`).join("");
+  const txt = (f, label, ph, extra = "") => `<label class="fz-lbl" for="nf_${f}">${label}</label><input type="text" id="nf_${f}" data-nf="${f}" value="${esc(NC[f])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="sentences"${extra}>`;
+  const money = (f, label, ph) => `<label class="fz-lbl" for="nf_${f}">${label}</label><input type="text" id="nf_${f}" data-nf="${f}" value="${esc(NC[f])}" placeholder="${esc(ph)}" inputmode="numeric" autocomplete="off" autocapitalize="off">`;
+  r.innerHTML = `<div class="fz-bar"><button type="button" data-nc="cancel">← Cancelar</button><span class="ttl">Nuevo cliente</span><button type="button" class="on" data-nc="save">Guardar</button></div>
+    <div class="fz-body">
+      <section class="fz-sec"><div class="fz-h"><h3>Cliente</h3></div>
+        <label class="fz-lbl" for="nf_group">Agrupación</label><select id="nf_group" data-nf="group">${gOpts}</select>
+        ${NC.group === "__new" ? txt("newGroup", "Nombre de la agrupación nueva", "Ej: Los Reyes del Ritmo") : ""}
+        ${txt("name", "Nombre del cliente", "Ej: Sebastián")}</section>
+      <section class="fz-sec"><div class="fz-h"><h3>Prenda 1</h3></div>
+        <label class="fz-lbl" for="nf_g1type">Tipo</label><select id="nf_g1type" data-nf="g1type">${tOpts(NC.g1type)}</select>
+        ${txt("g1name", "Nombre de la prenda", "Ej: Levita de lana")}</section>
+      ${NC.two ? `<section class="fz-sec"><div class="fz-h"><h3>Prenda 2</h3><button type="button" class="fz-btn del" data-nc="no2">Quitar prenda</button></div>
+        <label class="fz-lbl" for="nf_g2type">Tipo</label><select id="nf_g2type" data-nf="g2type">${tOpts(NC.g2type)}</select>
+        ${txt("g2name", "Nombre de la prenda", "Ej: Pantalón negro")}</section>` : `<button type="button" class="fz-btn wide" style="margin:-4px 0 12px" data-nc="two">+ Agregar segunda prenda</button>`}
+      <section class="fz-sec"><div class="fz-h"><h3>Importes</h3></div>
+        ${money("total", "Presupuesto total", "Ej: 150000")}
+        ${money("paid", "Seña recibida (opcional)", "Ej: 50000")}</section>
+      <section class="fz-sec"><div class="fz-h"><h3>Observaciones</h3></div>
+        <textarea id="nf_obs" data-nf="obs" rows="3" autocapitalize="sentences" placeholder="Opcional">${esc(NC.obs)}</textarea></section>
+      ${NC.err ? `<p class="fz-err" role="alert">${esc(NC.err)}</p>` : ""}
+      <button type="button" class="fz-btn main wide" data-nc="save">Guardar cliente</button>
+    </div>`;
+  r.scrollTop = top;
+}
+const ncMoney = v => { const d = String(v).replace(/[^\d]/g, ""); return d === "" ? null : Number(d); };
+function ncSave(){
+  const name = capFirst(NC.name.trim().replace(/\s+/g, " "));
+  const fail = m => { NC.err = m; ncRender(); const r = fzEl("newRoot"); const e = r.querySelector(".fz-err"); if (e) e.scrollIntoView({ block: "center" }); };
+  if (NC.group === "") return fail("Elegí la agrupación del cliente.");
+  if (NC.group === "__new" && !has(NC.newGroup)) return fail("Escribí el nombre de la agrupación nueva.");
+  if (!name) return fail("Escribí el nombre del cliente.");
+  const typeName = id => (GARMENT_TYPES.find(t => t[0] === id) || [])[1] || "";
+  const gName = (type, n) => capFirst(n.trim().replace(/\s+/g, " ")) || (type === "otra" ? "" : typeName(type));
+  const n1 = gName(NC.g1type, NC.g1name), n2 = NC.two ? gName(NC.g2type, NC.g2name) : "";
+  if (!n1) return fail("Escribí el nombre de la prenda 1.");
+  if (NC.two && !n2) return fail("Escribí el nombre de la prenda 2.");
+  const total = ncMoney(NC.total), paid = ncMoney(NC.paid);
+  if (total != null && paid != null && paid > total) return fail("La seña no puede ser mayor al presupuesto total.");
+  const c = TPL.client();
+  c.name = name; c.garment = n1;
+  c.total = total; c.paid = paid != null ? paid : (total != null ? 0 : null);
+  if (has(NC.obs)) c.items = [{ k: "info", t: capFirst(NC.obs.trim().replace(/\s+/g, " ")) }];
+  const g1 = newGarment(n1), g2 = NC.two ? newGarment(n2) : null;
+  g1.type = NC.g1type; if (g2) g2.type = NC.g2type;
+  c.ficha = fichaFix({ garments: g2 ? [g1, g2] : [g1] }, c);
+  if (g2) c.stage2 = { step: 1, pattern: false };
+  snapshot();
+  let gi, bi;
+  if (NC.group === "__new"){
+    data.groups.push({ name: capFirst(NC.newGroup.trim().replace(/\s+/g, " ")), tag: "", blocks: [{ clients: [c] }] });
+    gi = data.groups.length - 1; bi = 0;
+  } else {
+    gi = Number(NC.group); const g = data.groups[gi];
+    if (!g) { history.pop(); return fail("Esa agrupación ya no existe. Elegí otra."); }
+    if (!Array.isArray(g.blocks)) g.blocks = [];
+    bi = g.blocks.map(b => b && Array.isArray(b.clients)).lastIndexOf(true);
+    if (bi < 0){ g.blocks.push({ clients: [] }); bi = g.blocks.length - 1; }
+    g.blocks[bi].clients.push(c);
+  }
+  const path = `groups.${gi}.blocks.${bi}.clients.${data.groups[gi].blocks[bi].clients.length - 1}`;
+  ncClose(); commit();
+  toast(`Se agregó a ${name}.`);
+  setTimeout(() => { const el = document.querySelector(`[data-ficha="${path}"]`); if (el) el.scrollIntoView({ block: "center" }); }, 60);
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-nc]"); if (!t) return;
+  const a = t.dataset.nc;
+  if (a === "open") ncOpen();
+  else if (a === "cancel") ncClose();
+  else if (a === "save") ncSave();
+  else if (a === "two"){ NC.two = true; NC.err = ""; ncRender(); }
+  else if (a === "no2"){ NC.two = false; ncRender(); }
+});
+document.addEventListener("input", e => { const f = e.target.dataset && e.target.dataset.nf; if (f && f in NC_BLANK){ NC[f] = e.target.value; } });
+document.addEventListener("change", e => {
+  const f = e.target.dataset && e.target.dataset.nf; if (!f || !(f in NC_BLANK)) return;
+  NC[f] = e.target.value; NC.err = "";
+  if (f === "group") ncRender();
+});
+document.getElementById("doneOk").addEventListener("click", closeDone);
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (!document.getElementById("doneModal").hidden) closeDone();
+  else if (NC.open) ncClose();
+});
 
 let wasEdit = false;
 window.addEventListener("beforeprint", () => { wasEdit = EDIT; if (EDIT){ EDIT = false; render(); } });
