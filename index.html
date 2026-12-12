@@ -431,6 +431,23 @@
   .tm-addbtn{display:inline-block;margin-top:3mm}
   .tms .fz-tm{padding:2mm 0}
 
+  /* ---------- ARCHIVE ---------- */
+  .arch{margin:8mm 0 6mm}
+  .arch-g{font-family:Georgia,serif;font-size:11.5pt;color:var(--plum);margin:4mm 0 1.5mm}
+  .arch-row{display:flex;align-items:stretch;gap:2mm;margin-bottom:2mm}
+  .arch-main{flex:1 1 auto;min-width:0;text-align:left;font:inherit;background:#fff;border:1px solid var(--line);border-radius:3mm;padding:2.4mm 3.2mm;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:.4mm}
+  .arch-main:hover{background:var(--plum-soft)}
+  .arch-main b{font-family:Georgia,serif;font-size:12pt;font-weight:normal}
+  .arch-main span{font-size:8.6pt;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+  .arch-main small{color:var(--muted);font-size:8.6pt}
+  .arch-row .tm-b{align-self:center;flex:0 0 auto}
+  .arch-offer{display:flex;align-items:center;justify-content:space-between;gap:2mm;flex-wrap:wrap;margin-top:2mm;padding:1.4mm 2.5mm;background:var(--ok-soft);border-radius:2mm;color:var(--ok);font-weight:600;font-size:9pt}
+  .arch-offer .btn{min-height:30px;padding:2px 12px;font-size:9pt}
+  tr.sepr td{text-align:left!important;background:var(--plum-soft);color:var(--plum);font-weight:600;font-size:8.5pt;text-transform:uppercase;letter-spacing:.06em}
+  .fz-arch{background:var(--ok-soft);border-color:#bcdccb}
+  .nc-chk{display:flex;gap:10px;align-items:center;cursor:pointer}
+  .nc-chk input{width:22px;height:22px;flex:0 0 auto}
+
   /* ---------- PRINT ---------- */
   .newpage{break-before:page}
   @media print{
@@ -489,6 +506,7 @@
     .tm-form input,.tm-form select{font-size:16px;min-height:44px}
     .tm-form .btn{min-height:44px}
     .tm-addbtn{min-height:40px}
+    .arch-offer .btn{min-height:38px}
     ul.check li.hasp{padding-right:40px}
     .pri{font-size:20px;min-width:36px;min-height:36px;top:-8px;right:-4px}
     .prio,.flt-res{padding:12px}
@@ -990,7 +1008,7 @@ function autoItems(kind){
   const out = [];
   const num = v => (typeof v === "number" && isFinite(v)) ? v : null;
   data.groups.forEach((g,gi) => (g.blocks||[]).forEach((b,bi) => (b.clients||[]).forEach((c,ci) => {
-    if (!has(c.name)) return;
+    if (!has(c.name) || isArchived(c)) return;
     const path = `groups.${gi}.blocks.${bi}.clients.${ci}`, stages = clientStages(c), many = stages.length > 1;
     const cstep = Math.min(...stages.map(s => s.step)), nm = normName(c.name);
     // gi = garment index (null = client-level item); disc keeps the priority key from matching a different later task.
@@ -1121,6 +1139,7 @@ function clientCard(c, p){
   h += stList(p+".items", c.items, "línea de estado");
 
   h += nextTasksHtml(c, p);
+  h += archiveOfferHtml(c, p);
   if (cu.length){
     const tot = cu.reduce((s,q)=> s + (Number(q.amount)||0), 0);
     h += `<div class="foot">Total de las cuotas: <b>${fmt(tot)}</b>.</div>`;
@@ -1161,12 +1180,12 @@ function blockHtml(b, p){
   else h += rosterHtml + statusHtml;
   if (has(b.clientsLabel)) h += `<div class="clients-label">${E(p+".clientsLabel")}</div>`;
 
-  const clients = b.clients || [];
+  const clients = (b.clients || []).map((c, ci) => ({ c, ci })).filter(x => !isArchived(x.c));
   const showTasks = b.tasks && ((b.tasks.items||[]).length || EDIT);
   const n = clients.length + (showTasks?1:0);
   // 4 cards read better as a 2x2 grid than as 3 + 1.
   h += `<div class="grid ${n<=1?"g1":(n===2||n===4)?"g2":"g3"}">`;
-  clients.forEach((c,ci) => h += clientCard(c, `${p}.clients.${ci}`));
+  clients.forEach(({ c, ci }) => h += clientCard(c, `${p}.clients.${ci}`));
   if (showTasks){
     h += `<div class="card tasks">${EDIT?`<span class="ctl"><button class="del" data-act="drop" data-k="${p}.tasks" title="Quitar recuadro">✕</button></span>`:""}<div class="who">${E(p+".tasks.title","Próximas tareas")}</div>${textList(p+".tasks.items", b.tasks.items)}</div>`;
   }
@@ -1186,7 +1205,7 @@ function matchClient(who){
   const w = normName(who); if (!w) return null;
   const hits = [];
   data.groups.forEach((g,gi) => (g.blocks||[]).forEach((b,bi) => (b.clients||[]).forEach((c,ci) => {
-    const n = normName(c.name); if (!n) return;
+    const n = normName(c.name); if (!n || isArchived(c)) return;
     const m = n.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
     if (n === w || (m && (m[1] === w || m[2].trim() === w))) hits.push({ c, path: `groups.${gi}.blocks.${bi}.clients.${ci}` });
   })));
@@ -1492,6 +1511,55 @@ function tmDel(id){
 document.addEventListener("input", e => { const f = e.target.dataset && e.target.dataset.tf; if (f && TM.form && f in TM.form){ TM.form[f] = e.target.value; TM.form.err = ""; } });
 document.addEventListener("change", e => { const f = e.target.dataset && e.target.dataset.tf; if (f && TM.form && f in TM.form) TM.form[f] = e.target.value; });
 
+/* ===================== ARCHIVE (Trabajos terminados) ===================== */
+// client.archived = "yyyy-mm-dd" (date it was archived). Archiving only sets this flag: the client keeps its place in its group,
+// so nothing is lost and "Restaurar" simply removes the flag. Archived clients are skipped by the plan, filter, priority box,
+// step counts and group cards, and are listed in the economic summary under "Terminados" so money totals never change.
+const ARCH = { open: false };
+function isArchived(c){ return !!(c && typeof c === "object" && typeof c.archived === "string" && c.archived); }
+function archivedClients(){
+  const out = [];
+  data.groups.forEach((g, gi) => (g.blocks || []).forEach((b, bi) => (b.clients || []).forEach((c, ci) => {
+    if (has(c && c.name) && isArchived(c)) out.push({ c, gi, path: `groups.${gi}.blocks.${bi}.clients.${ci}` });
+  })));
+  return out;
+}
+function archiveOfferHtml(c, p){
+  if (!has(c.name) || isArchived(c) || clientStep(c) < DELIVERED) return "";
+  return `<div class="arch-offer"><span>Trabajo entregado</span><button type="button" class="btn" data-act="archive" data-k="${p}">Archivar</button></div>`;
+}
+function archiveClient(path){
+  const c = get(path); if (!c || isArchived(c) || clientStep(c) < DELIVERED) return;
+  const due = typeof c.total === "number" && c.total > 0 ? c.total - (Number(c.paid) || 0) : 0;
+  if (due > 0 && !confirm(`${c.name} todavía tiene un saldo pendiente de ${fmt(due)}. ¿Archivar igual? Va a seguir figurando en el resumen económico.`)) return;
+  snapshot(); c.archived = localDateKey(new Date(nowMs()));
+  commit(); toast(`Archivado: ${c.name}. Lo encontrás en «Trabajos terminados», al final.`);
+}
+function restoreClient(path){
+  const c = get(path); if (!c || !isArchived(c)) return;
+  snapshot(); delete c.archived;
+  commit(); toast(`${c.name} volvió a la lista de trabajos.`);
+}
+function archHtml(){
+  const list = archivedClients();
+  let h = `<div class="arch"><button type="button" class="flt-head" data-act="archToggle" aria-expanded="${ARCH.open}"><span>Trabajos terminados · ${list.length}</span><small>${ARCH.open ? "▴" : "▾"}</small></button>`;
+  if (!ARCH.open) return h + `</div>`;
+  if (!list.length) return h + `<p class="prio-empty" style="margin-top:3mm">Cuando entregues un trabajo, tocá «Archivar» en su ficha y queda guardado acá con todos sus datos.</p></div>`;
+  const gis = [...new Set(list.map(x => x.gi))];
+  gis.forEach(gi => {
+    const g = data.groups[gi];
+    h += `<h4 class="arch-g">${esc(has(g.name) ? g.name : "Sin agrupación")}</h4>`;
+    list.filter(x => x.gi === gi).sort((a, b) => String(b.c.archived).localeCompare(String(a.c.archived))).forEach(({ c, path }) => {
+      const garments = clientStages(c).map((_, i) => garmentLabel(c, i)).join(" y "), min = clientMinutes(c);
+      const money = typeof c.total === "number" ? `Cobrado ${fmt(Number(c.paid) || 0)} de ${fmt(c.total)}` : (typeof c.paid === "number" ? `Cobrado ${fmt(c.paid)}` : "Sin importes cargados");
+      h += `<div class="arch-row"><button type="button" class="arch-main" data-act="archOpen" data-k="${path}"><b>${esc(c.name)}</b><span>${esc(garments)}</span>
+        <small>Archivado el ${esc(fmtDate(c.archived))}</small><small>${esc(money)}</small><small>${min > 0 ? `Tiempo registrado: ${fmtDur(min)}` : "Sin tiempos registrados"}</small></button>
+        <button type="button" class="tm-b" data-act="restore" data-k="${path}">Restaurar</button></div>`;
+    });
+  });
+  return h + `</div>`;
+}
+
 const FILTER = { open: false, sel: "" };
 function filterHtml(){
   const counts = stepCounts(), cur = STEP_OPTS.find(o => o[0] === FILTER.sel);
@@ -1519,13 +1587,19 @@ function planHtml(){
       </div>`;}).join("")}</div></div>${filterHtml()}${timeHtml()}`;
 }
 
+// A group whose clients are all archived (and that holds nothing else) is left out of the page, not deleted.
+function groupHidden(g){
+  const bl = g.blocks || [], cl = [].concat(...bl.map(b => b.clients || []));
+  return cl.length > 0 && cl.every(isArchived) && bl.every(b => !b.roster && !b.status && !(b.tasks && (b.tasks.items || []).length));
+}
 function groupsHtml(){
   let h = `<div class="section newpage">${secTitle(3,"Trabajos por agrupación y cliente")}
     <div class="legend"><span><span class="ok">✓</span> Hecho / disponible</span><span><span class="pend">●</span> Pendiente</span><span>– Observación</span></div>`;
-  const gs = data.groups;
-  for (let i=0;i<gs.length;i++){
-    if (isSmall(gs[i]) && i+1<gs.length && isSmall(gs[i+1])){
-      h += `<div class="pair">${groupHtml(gs[i],i)}${groupHtml(gs[i+1],i+1)}</div>`; i++;
+  const gs = data.groups, idx = gs.map((_, i) => i).filter(i => EDIT || !groupHidden(gs[i]));
+  for (let j=0;j<idx.length;j++){
+    const i = idx[j], n = idx[j+1];
+    if (n != null && isSmall(gs[i]) && isSmall(gs[n])){
+      h += `<div class="pair">${groupHtml(gs[i],i)}${groupHtml(gs[n],n)}</div>`; j++;
     } else h += groupHtml(gs[i],i);
   }
   if (EDIT) h += `<div class="addbar">${add("groups","group","agrupación / cliente particular")}</div>`;
@@ -1537,6 +1611,9 @@ function summaryHtml(){
   // Every named client is listed; clients without a known total show "A confirmar" and are left out of the totals.
   const known = c => typeof c.total === "number" && isFinite(c.total);
   data.groups.forEach(g => g.blocks.forEach(b => (b.clients||[]).forEach(c => { if (has(c.name)) rows.push({c, g:g.name}); })));
+  // Archived (finished) clients stay in the money totals: they are listed after the active ones under "Terminados".
+  rows.sort((a, b) => isArchived(a.c) - isArchived(b.c));
+  const firstDone = rows.findIndex(r => isArchived(r.c));
   const allClients = rows.length, withTotal = rows.filter(({c}) => known(c)).length;
   let tot=0, paid=0, due=0;
   rows.forEach(({c}) => { if (!known(c)) return; tot += c.total; if (c.paid != null){ paid += c.paid; due += c.total - c.paid; } });
@@ -1545,7 +1622,7 @@ function summaryHtml(){
     <p class="lead">Se calcula solo a partir de los montos cargados en cada ficha.</p>
     <div class="tblwrap"><table><thead><tr><th class="idx">N°</th><th style="text-align:left">Cliente / trabajo</th><th></th><th>Total</th><th>Recibido</th><th>Saldo</th></tr></thead><tbody>
     ${rows.map(({c,g},i)=>{ const t=known(c), k=t&&c.paid!=null; const s=k?c.total-c.paid:null;
-      return `<tr><td class="idx">${i+1}</td><td style="text-align:left">${esc(shortName(c.name))}</td><td class="grp">${esc(g)}</td><td class="${t?"":"tbc"}">${t?fmt(c.total):"A confirmar"}</td>
+      return (i === firstDone ? `<tr class="sepr"><td colspan="6">Terminados (trabajos archivados)</td></tr>` : "") + `<tr><td class="idx">${i+1}</td><td style="text-align:left">${esc(shortName(c.name))}</td><td class="grp">${esc(g)}</td><td class="${t?"":"tbc"}">${t?fmt(c.total):"A confirmar"}</td>
         <td class="${k?"":"tbc"}">${k?fmt(c.paid):"A confirmar"}</td><td class="${!k?"tbc":s===0?"zero":"due"}">${k?fmt(s):"A confirmar"}</td></tr>`;}).join("")}
     </tbody></table></div>
     <div class="sub-head" style="margin-top:5mm">Totales parciales</div>
@@ -1582,7 +1659,7 @@ function render(){ renderApp(); renderFichaSafe(); }
 let lastTap = null;
 function anchorSelector(el){
   const t = el && el.closest && el.closest("#app [data-k],#app [data-pk],#app [data-ficha]"); if (!t) return null;
-  if (/^(stage|pay|toggle|paysave|paycancel|tmr|tmToggle|tmNew|tmCancel|tmSave|tmEdit|tmDel|tmMore)$/.test(t.dataset.act || "")) return null; // ticks change what the row is: keep plain scroll
+  if (/^(stage|pay|toggle|paysave|paycancel|tmr|archive|restore|archToggle|archOpen|tmToggle|tmNew|tmCancel|tmSave|tmEdit|tmDel|tmMore)$/.test(t.dataset.act || "")) return null; // ticks change what the row is: keep plain scroll
   if (t.dataset.ficha && !t.dataset.k && !t.dataset.pk) return null;
   const q = v => String(v).replace(/["\\]/g, "\\$&");
   // The same item can appear in the priority box and in its plan column: scope the selector to where it was touched.
@@ -1623,7 +1700,7 @@ function renderAppInner(){
   document.getElementById("app").innerHTML =
     `<div class="topband"><div><div class="kicker">Taller de confección</div><h1>Registro Maestro de Confección de Vestuario</h1></div>
       <div class="date">Actualización:<br><b>${esc(data.updated)}</b></div></div>`
-    + planHtml() + agendaHtml() + groupsHtml() + summaryHtml() + processHtml() + criteriaHtml()
+    + planHtml() + agendaHtml() + groupsHtml() + summaryHtml() + processHtml() + criteriaHtml() + archHtml()
     + `<div class="ncbar"><button type="button" class="btn main" data-nc="open">+ Agregar un nuevo cliente</button></div>`;
   const bEdit = document.getElementById("bEdit");
   bEdit.textContent = EDIT ? "✓ Terminar" : "✏️ Editar";
@@ -1854,6 +1931,10 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t) return;
   const act = t.dataset.act, k = t.dataset.k;
   if (act === "tmr") return timerAct(k, t.dataset.s);
+  if (act === "archive") return archiveClient(k);
+  if (act === "restore") return restoreClient(k);
+  if (act === "archToggle"){ ARCH.open = !ARCH.open; return renderApp(); }
+  if (act === "archOpen") return openFicha(k);
   if (act === "tmToggle"){ TM.open = !TM.open; return renderApp(); }
   if (act === "tmNew"){ TM.form = tmBlank(); return render(); }
   if (act === "tmCancel"){ TM.form = null; return render(); }
@@ -2165,11 +2246,12 @@ function renderFicha(){
     if (FICHA.path){ closeFichaUi(); const d = (window.history.state && window.history.state.fv) || 0; if (d) window.history.go(-d); }
     return;
   }
-  const f = fichaView(c), ed = FICHA.edit, ro = ed ? "" : " readonly";
+  const arch = isArchived(c), f = fichaView(c), ed = FICHA.edit && !arch, ro = ed ? "" : " readonly";
   const top = root.scrollTop;
   root.innerHTML = `<div class="fz-bar"><button type="button" data-fa="back">← Volver</button><span class="ttl">Ficha técnica</span>
-      <button type="button" class="${ed ? "on" : ""}" data-fa="edit">${ed ? "✓ Listo" : "✏️ Editar"}</button></div>
+      ${arch ? `<span></span>` : `<button type="button" class="${ed ? "on" : ""}" data-fa="edit">${ed ? "✓ Listo" : "✏️ Editar"}</button>`}</div>
     <div class="fz-body">
+      ${arch ? `<section class="fz-sec fz-arch"><h3>Trabajo terminado</h3><p class="fz-note" style="margin:0 0 8px">Archivado el ${esc(fmtDate(c.archived))}. Solo se puede mirar. Para cambiar algo, restauralo.</p><button type="button" class="fz-btn main wide" style="margin:0" data-fa="restore">Restaurar</button></section>` : ""}
       ${previewHtml(f, ed)}
       <section class="fz-sec"><span class="fz-lbl" style="margin-top:0">Agrupación</span><div class="fz-val">${esc(groupNameOf(FICHA.path) || "—")}</div>
         <label class="fz-lbl" for="fzname">Nombre</label><input type="text" id="fzname" data-ff="name" value="${esc(c.name)}" autocomplete="off" autocapitalize="sentences"${ro}></section>
@@ -2400,6 +2482,7 @@ document.addEventListener("click", e => {
   if (!t || !(fzEl("fichaRoot").contains(t) || fzEl("measRoot").contains(t))) return;
   const a = t.dataset.fa, i = Number(t.dataset.i), gi = Number(t.dataset.g);
   if (a === "back") return fzBack();
+  if (a === "restore") return restoreClient(FICHA.path);
   if (a === "meas") return openMeas();
   if (a === "togMat"){ FICHA.openMat = !FICHA.openMat; FICHA.msgText = ""; return renderFicha(); }
   if (a === "togAsm"){ FICHA.openAsm = !FICHA.openAsm; return renderFicha(); }
@@ -2425,7 +2508,7 @@ document.addEventListener("click", e => {
     if (!confirm(`¿Quitar la medida «${label}»?`)) return;
     return fichaMut((c, f) => { const g = f.garments[gi]; if (!g) return; g.measures.custom = g.measures.custom.filter(l => l !== label); delete g.measures.values[label]; });
   }
-  if (a === "edit"){ if (document.activeElement) document.activeElement.blur(); FICHA.edit = !FICHA.edit; return renderFicha(); }
+  if (a === "edit"){ if (isArchived(get(FICHA.path))) return; if (document.activeElement) document.activeElement.blur(); FICHA.edit = !FICHA.edit; return renderFicha(); }
   if (!FICHA.edit) return; // everything below only works under the ficha's own "Editar"
   if (a === "tick" || a === "delMat"){
     const before = stepCounts();
@@ -2497,7 +2580,7 @@ document.addEventListener("keydown", e => {
 fzEl("fzLb").addEventListener("click", closeLightbox);
 
 /* ===================== NEW CLIENT (form overlay) ===================== */
-const NC_BLANK = { open: false, group: "", newGroup: "", name: "", g1type: "levita", g1name: "", two: false, g2type: "pantalon", g2name: "", total: "", paid: "", obs: "", err: "" };
+const NC_BLANK = { open: false, group: "", newGroup: "", name: "", g1type: "levita", g1name: "", two: false, g2type: "pantalon", g2name: "", total: "", paid: "", obs: "", done: false, err: "" };
 const NC = Object.assign({}, NC_BLANK);
 function ncOpen(){
   Object.assign(NC, NC_BLANK, { open: true });
@@ -2528,6 +2611,8 @@ function ncRender(){
       <section class="fz-sec"><div class="fz-h"><h3>Importes</h3></div>
         ${money("total", "Presupuesto total", "Ej: 150000")}
         ${money("paid", "Seña recibida (opcional)", "Ej: 50000")}</section>
+      <section class="fz-sec"><label class="nc-chk"><input type="checkbox" id="nf_done" data-nf="done"${NC.done ? " checked" : ""}><span>Es un trabajo ya terminado y entregado</span></label>
+        <p class="fz-note" style="margin:6px 0 0">Se guarda directo en «Trabajos terminados», con sus importes. Sirve para cargar trabajos que ya hiciste.</p></section>
       <section class="fz-sec"><div class="fz-h"><h3>Observaciones</h3></div>
         <textarea id="nf_obs" data-nf="obs" rows="3" autocapitalize="sentences" placeholder="Opcional">${esc(NC.obs)}</textarea></section>
       ${NC.err ? `<p class="fz-err" role="alert">${esc(NC.err)}</p>` : ""}
@@ -2547,16 +2632,17 @@ function ncSave(){
   const n1 = gName(NC.g1type, NC.g1name), n2 = NC.two ? gName(NC.g2type, NC.g2name) : "";
   if (!n1) return fail("Escribí el nombre de la prenda 1.");
   if (NC.two && !n2) return fail("Escribí el nombre de la prenda 2.");
-  const total = ncMoney(NC.total), paid = ncMoney(NC.paid);
+  const done = NC.done === true, total = ncMoney(NC.total), paid = ncMoney(NC.paid);
   if (total != null && paid != null && paid > total) return fail("La seña no puede ser mayor al presupuesto total.");
   const c = TPL.client();
   c.name = name; c.garment = n1;
-  c.total = total; c.paid = paid != null ? paid : (total != null ? 0 : null);
+  c.total = total; c.paid = paid != null ? paid : (total != null ? (done ? total : 0) : null);
+  if (done){ c.stage = { step: DELIVERED, materials: true, pattern: true }; c.archived = localDateKey(new Date(nowMs())); }
   if (has(NC.obs)) c.items = [{ k: "info", t: capFirst(NC.obs.trim().replace(/\s+/g, " ")) }];
   const g1 = newGarment(n1), g2 = NC.two ? newGarment(n2) : null;
   g1.type = NC.g1type; if (g2) g2.type = NC.g2type;
   c.ficha = fichaFix({ garments: g2 ? [g1, g2] : [g1] }, c);
-  if (g2) c.stage2 = { step: 1, pattern: false };
+  if (g2) c.stage2 = done ? { step: DELIVERED, pattern: true } : { step: 1, pattern: false };
   snapshot();
   let gi, bi;
   if (NC.group === "__new"){
@@ -2571,9 +2657,10 @@ function ncSave(){
     g.blocks[bi].clients.push(c);
   }
   const path = `groups.${gi}.blocks.${bi}.clients.${data.groups[gi].blocks[bi].clients.length - 1}`;
+  if (done) ARCH.open = true;
   ncClose(); commit();
-  toast(`Se agregó a ${name}.`);
-  setTimeout(() => { const el = document.querySelector(`[data-ficha="${path}"]`); if (el) el.scrollIntoView({ block: "center" }); }, 60);
+  toast(done ? `Se guardó ${name} en «Trabajos terminados».` : `Se agregó a ${name}.`);
+  if (!done) setTimeout(() => { const el = document.querySelector(`[data-ficha="${path}"]`); if (el) el.scrollIntoView({ block: "center" }); }, 60);
 }
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-nc]"); if (!t) return;
@@ -2584,10 +2671,10 @@ document.addEventListener("click", e => {
   else if (a === "two"){ NC.two = true; NC.err = ""; ncRender(); }
   else if (a === "no2"){ NC.two = false; ncRender(); }
 });
-document.addEventListener("input", e => { const f = e.target.dataset && e.target.dataset.nf; if (f && f in NC_BLANK){ NC[f] = e.target.value; } });
+document.addEventListener("input", e => { const f = e.target.dataset && e.target.dataset.nf; if (f && f in NC_BLANK){ NC[f] = e.target.type === "checkbox" ? e.target.checked : e.target.value; } });
 document.addEventListener("change", e => {
   const f = e.target.dataset && e.target.dataset.nf; if (!f || !(f in NC_BLANK)) return;
-  NC[f] = e.target.value; NC.err = "";
+  NC[f] = e.target.type === "checkbox" ? e.target.checked : e.target.value; NC.err = "";
   if (f === "group") ncRender();
 });
 document.getElementById("doneOk").addEventListener("click", closeDone);
