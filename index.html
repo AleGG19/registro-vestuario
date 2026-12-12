@@ -377,6 +377,7 @@
   .fz-u{flex:0 0 auto;font-style:normal;color:var(--muted);font-size:10pt;min-width:1.6em}
   .fz-div{flex:0 0 auto;color:#9a5b00;font-weight:700;font-size:10.5pt;white-space:nowrap}
   .fz-div:empty{display:none}
+  .fz-x.mv{flex:0 0 36px;width:36px;color:var(--plum);border-color:var(--line)}
   .fz-x.ed{color:var(--plum);border-color:var(--line)}
   .fz .fz-meas.ren input{flex:1 1 0;min-width:0}
   .fz-tgl{font:inherit;font-family:Georgia,serif;font-size:12.5pt;color:var(--plum);background:transparent;border:0;padding:6px 0;margin:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:44px}
@@ -2226,7 +2227,7 @@ function assemblyHtml(f, ed, ro){
   const head = `<div class="fz-h"><h3><button type="button" class="fz-tgl" data-fa="togAsm" aria-expanded="${open}">Tareas de ensamble <span aria-hidden="true">${open ? "▴" : "▾"}</span></button></h3><small>${f.assembly.length ? `${done} de ${f.assembly.length} resueltas` : ""}</small></div>`;
   if (!open) return `<section class="fz-sec">${head}</section>`;
   const rows = f.assembly.map((a, i) => `<div class="fz-asm${a.done ? " done" : ""}"><div class="fz-mat"><button type="button" class="fz-cb" role="checkbox" aria-checked="${a.done ? "true" : "false"}" data-fa="tickAsm" data-i="${i}"${ed ? "" : " disabled"} aria-label="Resuelta">${a.done ? "✓" : ""}</button>
-      <input type="text" class="fz-asm-t" data-ff="a:${i}:title" value="${esc(a.title)}" autocomplete="off" autocapitalize="sentences" placeholder="Título de la tarea" aria-label="Título de la tarea"${ro}>${ed ? `<button type="button" class="fz-x" data-fa="delAsm" data-i="${i}" aria-label="Quitar tarea">✕</button>` : ""}</div>
+      <input type="text" class="fz-asm-t" data-ff="a:${i}:title" value="${esc(a.title)}" autocomplete="off" autocapitalize="sentences" placeholder="Título de la tarea" aria-label="Título de la tarea"${ro}>${ed && i > 0 ? `<button type="button" class="fz-x mv" data-fa="asmUp" data-i="${i}" aria-label="Subir tarea">↑</button>` : ""}${ed && i < f.assembly.length - 1 ? `<button type="button" class="fz-x mv" data-fa="asmDown" data-i="${i}" aria-label="Bajar tarea">↓</button>` : ""}${ed ? `<button type="button" class="fz-x" data-fa="delAsm" data-i="${i}" aria-label="Quitar tarea">✕</button>` : ""}</div>
       ${ed || has(a.obs) ? `<textarea data-ff="a:${i}:obs" rows="2" autocapitalize="sentences" placeholder="Observaciones" aria-label="Observaciones"${ro}>${esc(a.obs)}</textarea>` : ""}</div>`).join("");
   const fd = f.fittingDate, fdShown = fd ? fd.split("-").reverse().join("/") : "—";
   const fit = `<div class="fz-fit"><h4>Prueba de vestuario</h4>${ed ? `<input type="date" data-ff="fittingDate" value="${esc(fd)}" aria-label="Fecha de la prueba de vestuario">` : `<span class="fz-fitv">${esc(fdShown)}</span>`}</div>`;
@@ -2536,6 +2537,13 @@ document.addEventListener("click", e => {
     return notifyStepsDone(before);
   }
   if (a === "tickAsm") return fichaMut((c, f) => { const x = f.assembly[i]; if (x) x.done = !x.done; });
+  if (a === "asmUp" || a === "asmDown"){
+    const j = a === "asmUp" ? i - 1 : i + 1;
+    fichaMut((c, f) => { if (j < 0 || j >= f.assembly.length) return; [f.assembly[i], f.assembly[j]] = [f.assembly[j], f.assembly[i]]; });
+    const nb = document.querySelector(`#fichaRoot [data-fa="${a}"][data-i="${j}"]`) || document.querySelector(`#fichaRoot [data-fa="${a === "asmUp" ? "asmDown" : "asmUp"}"][data-i="${j}"]`);
+    if (nb) nb.focus({ preventScroll: true }); // keep the keyboard/screen-reader position on the task that moved
+    return;
+  }
   if (a === "delAsm"){ if (!confirm("¿Quitar esta tarea de ensamble?")) return; return fichaMut((c, f) => { f.assembly.splice(i, 1); }); }
   if (a === "addAsm"){
     const el = fzEl("fzNewAsm"), ob = fzEl("fzNewAsmObs"), title = el ? capFirst(el.value.trim().replace(/\s+/g, " ")) : "";
