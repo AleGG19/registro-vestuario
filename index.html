@@ -715,7 +715,8 @@ const KEY = "registro-vestuario-v1";
 const KEY_BACKUP = "registro-vestuario-last-backup";
 const KEY_BASE = "registro-vestuario-v1-server-updated"; // server version this cache is based on
 const KEY_DIRTY = "registro-vestuario-v1-dirty";         // local edits not yet confirmed by the server
-const KEY_DISCARDED = "registro-vestuario-v1-discarded"; // local edits dropped after a conflict
+const KEY_DISCARDED = "registro-vestuario-v1-discarded"; // local copy kept aside whenever a conflict is resolved
+const KEY_SYNCED = "registro-vestuario-v1-synced";       // exact server copy this device last saw: the common ancestor for merging
 const clone = o => JSON.parse(JSON.stringify(o));
 const ls = {
   get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
@@ -730,6 +731,8 @@ const history = [];
 // Sync state
 let serverUpdatedAt = Number(ls.get(KEY_BASE)) || 0;
 let dirty = ls.get(KEY_DIRTY) === "1";
+let syncedJson = ls.get(KEY_SYNCED);
+function markSynced(json){ syncedJson = json; ls.set(KEY_SYNCED, json); }
 let serverReady = false;   // initial getData finished
 let saving = false;
 let saveTimer = null, retryTimer = null;
@@ -809,7 +812,7 @@ function pushNow(){
     .withSuccessHandler(res => {
       saving = false;
       if (res && res.conflict){ adoptServer(res, true); return; }
-      serverUpdatedAt = res.updatedAt; ls.set(KEY_BASE, String(serverUpdatedAt));
+      serverUpdatedAt = res.updatedAt; ls.set(KEY_BASE, String(serverUpdatedAt)); markSynced(json);
       if (JSON.stringify(data) !== json){ scheduleSave(); return; } // edited while saving
       dirty = false; ls.del(KEY_DIRTY);
       setSync("ok", "Guardado ✓");
@@ -822,14 +825,82 @@ function pushNow(){
     .saveData(json, serverUpdatedAt);
 }
 
-// Replace local data with the server copy (used on load, refresh and conflicts).
+/* ---- three-way merge: base = last server copy this device saw, l = local data, r = new server copy ---- */
+// Edits made on both devices to different things are all kept. The same scalar changed on both: the server copy wins.
+// Items with an id (tasks, time log, ideas) are merged by id; lists of text are merged as sets; other lists position by
+// position, with items appended on either side kept. Anything unmergeable falls back to the server copy.
+const jeq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+const isIdObj = x => isObj(x) && typeof x.id === "string" && x.id !== "";
+const mergeLabel = x => isObj(x) ? (typeof x.name === "string" ? x.name : typeof x.title === "string" ? x.title : "") : "";
+function merge3(b, l, r){
+  if (jeq(l, r)) return l;
+  if (jeq(b, l)) return r;
+  if (jeq(b, r)) return l;
+  if (isObj(l) && isObj(r)){
+    const bb = isObj(b) ? b : {}, out = {};
+    new Set(Object.keys(l).concat(Object.keys(r))).forEach(k => {
+      const inL = k in l, inR = k in r;
+      if (inL && inR) out[k] = merge3(bb[k], l[k], r[k]);
+      else if (inL){ if (!(k in bb) || !jeq(bb[k], l[k])) out[k] = l[k]; }      // removed remotely: dropped only if untouched here
+      else if (!(k in bb) || !jeq(bb[k], r[k])) out[k] = r[k];                   // removed locally: dropped only if untouched there
+    });
+    return out;
+  }
+  if (Array.isArray(l) && Array.isArray(r)){
+    const ba = Array.isArray(b) ? b : [], all = [ba, l, r];
+    if (all.every(a => a.every(isIdObj)) && ba.length + l.length + r.length){
+      const B = new Map(ba.map(x => [x.id, x])), L = new Map(l.map(x => [x.id, x])), R = new Set(r.map(x => x.id)), out = [];
+      r.forEach(x => {
+        const lx = L.get(x.id), bx = B.get(x.id);
+        if (lx) out.push(merge3(bx, lx, x));
+        else if (!bx || !jeq(bx, x)) out.push(x);                                // added or edited remotely
+      });
+      l.forEach(x => { if (!R.has(x.id)){ const bx = B.get(x.id); if (!bx || !jeq(bx, x)) out.push(x); } }); // added or edited locally
+      return out;
+    }
+    if (all.every(a => a.every(x => typeof x === "string")) && !(ba.length === l.length && l.length === r.length)){
+      return r.filter(x => l.includes(x) || !ba.includes(x)).concat(l.filter(x => !r.includes(x) && !ba.includes(x)));
+    }
+    const n = ba.length;
+    if (l.length < n || r.length < n) return r;                                   // an item was removed: not mergeable by position
+    const names = ba.map(mergeLabel), known = new Set(names.filter(Boolean));
+    const moved = a => a.slice(0, n).some((x, i) => { const t = mergeLabel(x); return t && t !== names[i] && known.has(t); });
+    if (moved(l) || moved(r)) return r;                                           // items were reordered
+    const out = []; for (let i = 0; i < n; i++) out.push(merge3(ba[i], l[i], r[i]));
+    return out.concat(r.slice(n), l.slice(n));
+  }
+  return r;
+}
+// Tries to keep both sides' edits after a conflict. Returns the merged data, or null when there is no common ancestor.
+function mergeWithServer(d){
+  let base; try { base = migrateData(JSON.parse(syncedJson)); } catch(e){ return null; }
+  if (!isValid(base)) return null;
+  const m = merge3(base, clone(data), d);
+  return isValid(m) ? migrateData(m) : null;
+}
+
+// Replace local data with the server copy (used on load, refresh and conflicts); on a conflict, merge instead when possible.
 function adoptServer(res, conflict){
   let d; try { d = JSON.parse(res.json); } catch(e){ return; }
   if (!isValid(d)) return;
   migrateData(d);
   const changed = JSON.stringify(d) !== JSON.stringify(data);
+  if (conflict && changed && syncedJson){
+    const m = mergeWithServer(d);
+    if (m){
+      ls.set(KEY_DISCARDED, JSON.stringify(data)); // the pre-merge local copy stays recoverable
+      data = m; serverUpdatedAt = res.updatedAt; markSynced(res.json);
+      ls.set(KEY, JSON.stringify(data)); ls.set(KEY_BASE, String(serverUpdatedAt));
+      history.length = 0; render();
+      dirty = !jeq(data, d);
+      if (dirty){ ls.set(KEY_DIRTY, "1"); scheduleSave(); } else { ls.del(KEY_DIRTY); setSync("ok", "Guardado ✓"); }
+      toast("Se juntaron tus cambios con los hechos desde otro dispositivo.");
+      return;
+    }
+  }
   if (conflict && changed) ls.set(KEY_DISCARDED, JSON.stringify(data)); // keep dropped local edits recoverable
-  data = d; serverUpdatedAt = res.updatedAt;
+  data = d; serverUpdatedAt = res.updatedAt; markSynced(res.json);
   ls.set(KEY, JSON.stringify(data)); ls.set(KEY_BASE, String(serverUpdatedAt));
   dirty = false; ls.del(KEY_DIRTY);
   setSync("ok", "Guardado ✓");
