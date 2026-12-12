@@ -120,7 +120,7 @@
   ul.st li.pend .ic:before{content:"●";color:var(--warn);font-size:7pt}
   ul.st li.info .ic:before{content:"–";color:var(--muted)}
   ul.st li.cash .ic:before{content:"$";color:var(--gold)}
-  .next{margin-top:auto;padding-top:2mm}
+  .next{padding-top:2mm}
   .next > div{background:var(--info-soft);border-radius:2mm;padding:1.8mm 2.5mm;font-size:9pt;margin-top:1.5mm}
   .next > div > b{color:var(--info);font-size:7.2pt;text-transform:uppercase;letter-spacing:.08em;display:block}
   ol{margin:.5mm 0 0;padding-left:4.5mm}
@@ -431,6 +431,11 @@
   .tm-addbtn{display:inline-block;margin-top:3mm}
   .tms .fz-tm{padding:2mm 0}
 
+  .cmw{margin-top:auto;padding-top:3.4mm}
+  .cmoney{padding-top:2.2mm;border-top:1.5px solid var(--line);position:relative}
+  .cmoney:before{content:"Cobros";position:absolute;top:-1.7mm;left:0;background:#fff;padding:0 1.6mm 0 0;font-size:6.8pt;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .mpend{display:flex;flex-direction:column;gap:.4mm;margin:1mm 0 0;padding:1.2mm 2mm;background:var(--warn-soft);border-radius:1.8mm;font-size:9pt}
+  .mpend b{color:var(--warn);font-size:7.2pt;text-transform:uppercase;letter-spacing:.08em}
   /* ---------- ARCHIVE ---------- */
   .arch{margin:8mm 0 6mm}
   .arch-g{font-family:Georgia,serif;font-size:11.5pt;color:var(--plum);margin:4mm 0 1.5mm}
@@ -1079,20 +1084,22 @@ function autoLi(x, box, noStar){
 // The card's "Próxima tarea" is derived from the client's open pending items: workflow items per garment, then
 // payments, then open manual tasks matched to this client. The hand-written c.next list is never deleted:
 // editable in edit mode, and shown as a fallback only when nothing is pending and the client is not delivered.
-let PEND = null; // path -> [text], rebuilt on every renderApp
+// PEND = { work: path -> [text] (workshop steps + manual tasks), pay: path -> [text] (next payment) }, rebuilt on every renderApp.
+// Payments are shown inside the card's money block, never mixed into "Próximas tareas".
+let PEND = null;
 function buildPending(){
-  const by = {}, push = (path, t) => { if (!(path in by)) by[path] = []; by[path].push(t); };
+  const by = {}, pay = {}, push = (path, t) => { if (!(path in by)) by[path] = []; by[path].push(t); };
   stepItems().forEach(x => push(x.path, x.text));
-  autoItems("admin").forEach(x => push(x.path, x.text));
+  autoItems("admin").forEach(x => { if (!(x.path in pay)) pay[x.path] = []; pay[x.path].push(x.text); });
   (data.tasks.prod || []).concat(data.tasks.coord || [], data.tasks.admin || []).forEach(x => {
     if (!x || x.done || !has(x.text)) return;
     const m = matchClient(x.who); if (m) push(m.path, x.text);
   });
-  return by;
+  return { work: by, pay };
 }
 function nextTasksHtml(c, p){
-  const pend = (PEND || buildPending())[p] || [], nx = c.next || [];
-  const fallback = !pend.length && nx.length && clientStep(c) < DELIVERED;
+  const P = PEND || buildPending(), pend = P.work[p] || [], nx = c.next || [];
+  const fallback = !pend.length && !(P.pay[p] || []).length && nx.length && clientStep(c) < DELIVERED;
   if (!pend.length && !EDIT && !fallback) return "";
   const list = pend.length ? pend : (fallback && !EDIT ? nx : []);
   let h = `<div class="next"><div><b>${list.length>1?"Próximas tareas":"Próxima tarea"}</b>`;
@@ -1101,6 +1108,37 @@ function nextTasksHtml(c, p){
   else if (EDIT) h += `<span class="sub-label">Sin pendientes abiertos</span>`;
   if (EDIT) h += `<div class="hand"><span class="sub-label">Notas escritas a mano (opcional)</span>${textList(p+".next", nx, "nota")}</div>`;
   return h + `</div></div>`;
+}
+// Everything about money, kept together at the bottom of the card, apart from the workshop information above it.
+function moneyBlockHtml(c, p){
+  let m = "";
+  const bd = c.breakdown || [];
+  if (bd.length || EDIT){
+    m += `<ul class="st" style="margin-bottom:1.5mm">${bd.map((_,i)=>`<li class="cash"><i class="ic"></i>${E(`${p}.breakdown.${i}`,"Ej: Saco: $70.000.")}${ctl(`${p}.breakdown.${i}`,{move:false})}</li>`).join("")}</ul>${add(p+".breakdown","str","detalle de precio")}`;
+  }
+  if (c.total != null || EDIT){
+    const known = c.total != null && c.paid != null;
+    const saldo = known ? c.total - c.paid : null;
+    const paidHtml = (c.paid == null && !EDIT) ? "A confirmar" : N(p+".paid", "A confirmar");
+    m += `<div class="money">
+      <div><span class="lbl">Presupuesto total</span><b>${N(p+".total","—")}</b></div>
+      <div class="${c.paid==null?"tbc":""}"><span class="lbl">Seña recibida</span><b>${paidHtml}</b></div>
+      <div class="saldo ${saldo===0?"zero":""} ${saldo==null?"tbc":""}"><span class="lbl">Saldo pendiente</span><b>${saldo==null?"A confirmar":fmt(saldo)}</b></div>
+    </div>`;
+    if (known && c.total > 0) m += `<div class="bar"><i style="width:${Math.min(100,Math.max(0,c.paid/c.total*100)).toFixed(1)}%"></i></div>`;
+  }
+  if (has(c.payNote) || EDIT) m += `<div class="paynote">${E(p+".payNote","Forma de pago (opcional)")}</div>`;
+  const cu = c.cuotas || [];
+  if (cu.length || EDIT){
+    m += `<div class="cuotas">${cu.map((q,i)=>`<div><span class="lbl">${E(`${p}.cuotas.${i}.label`,"Cuota")}</span><b>${N(`${p}.cuotas.${i}.amount`)}</b>${ctl(`${p}.cuotas.${i}`,{move:false})}</div>`).join("")}</div>${add(p+".cuotas","cuota","cuota")}`;
+  }
+  const pay = (PEND || buildPending()).pay[p] || [];
+  if (pay.length) m += `<div class="mpend"><b>Próximo pago</b>${pay.map(t => `<span>${esc(t)}</span>`).join("")}</div>`;
+  if (cu.length){
+    const tot = cu.reduce((s,q)=> s + (Number(q.amount)||0), 0);
+    m += `<div class="foot">Total de las cuotas: <b>${fmt(tot)}</b>.</div>`;
+  }
+  return m ? `<div class="cmw"><div class="cmoney">${m}</div></div>` : "";
 }
 function clientCard(c, p){
   let h = `<div class="card${EDIT?"":" fz-link"}" data-ficha="${p}">${ctl(p,{confirm:`¿Borrar la ficha de ${c.name||"esta persona"}?`})}`;
@@ -1113,37 +1151,10 @@ function clientCard(c, p){
   if (has(c.garment) || EDIT) h += `<div class="what">${E(p+".garment","Prenda")}</div>`;
   h += stageIndicator(c, p);
 
-  const bd = c.breakdown || [];
-  if (bd.length || EDIT){
-    h += `<ul class="st" style="margin-bottom:1.5mm">${bd.map((_,i)=>`<li class="cash"><i class="ic"></i>${E(`${p}.breakdown.${i}`,"Ej: Saco: $70.000.")}${ctl(`${p}.breakdown.${i}`,{move:false})}</li>`).join("")}</ul>${add(p+".breakdown","str","detalle de precio")}`;
-  }
-
-  if (c.total != null || EDIT){
-    const known = c.total != null && c.paid != null;
-    const saldo = known ? c.total - c.paid : null;
-    const paidHtml = (c.paid == null && !EDIT) ? "A confirmar" : N(p+".paid", "A confirmar");
-    h += `<div class="money">
-      <div><span class="lbl">Presupuesto total</span><b>${N(p+".total","—")}</b></div>
-      <div class="${c.paid==null?"tbc":""}"><span class="lbl">Seña recibida</span><b>${paidHtml}</b></div>
-      <div class="saldo ${saldo===0?"zero":""} ${saldo==null?"tbc":""}"><span class="lbl">Saldo pendiente</span><b>${saldo==null?"A confirmar":fmt(saldo)}</b></div>
-    </div>`;
-    if (known && c.total > 0) h += `<div class="bar"><i style="width:${Math.min(100,Math.max(0,c.paid/c.total*100)).toFixed(1)}%"></i></div>`;
-  }
-  if (has(c.payNote) || EDIT) h += `<div class="paynote">${E(p+".payNote","Forma de pago (opcional)")}</div>`;
-
-  const cu = c.cuotas || [];
-  if (cu.length || EDIT){
-    h += `<div class="cuotas">${cu.map((q,i)=>`<div><span class="lbl">${E(`${p}.cuotas.${i}.label`,"Cuota")}</span><b>${N(`${p}.cuotas.${i}.amount`)}</b>${ctl(`${p}.cuotas.${i}`,{move:false})}</div>`).join("")}</div>${add(p+".cuotas","cuota","cuota")}`;
-  }
-
   h += stList(p+".items", c.items, "línea de estado");
-
   h += nextTasksHtml(c, p);
   h += archiveOfferHtml(c, p);
-  if (cu.length){
-    const tot = cu.reduce((s,q)=> s + (Number(q.amount)||0), 0);
-    h += `<div class="foot">Total de las cuotas: <b>${fmt(tot)}</b>.</div>`;
-  }
+  h += moneyBlockHtml(c, p);
   return h + `</div>`;
 }
 
