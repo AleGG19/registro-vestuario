@@ -196,7 +196,7 @@
   body.editing .stg-back{display:inline-block}
 
   /* ---------- PRIORITY BOX, FILTER, NEXT TASKS ---------- */
-  ul.check li.hasp{padding-right:8mm}
+  ul.check li.hasp{display:flow-root}
   .stp{display:block;font-size:7.6pt;color:var(--muted);margin:.4mm 0 0;letter-spacing:.02em}
   select.stp-sel,.addtask select{font:inherit;font-size:8.5pt;max-width:100%;border:1px solid var(--line);border-radius:2mm;background:#fff;color:var(--plum);padding:.4mm 1mm;margin-top:.6mm}
   select.stp-sel.need{border-color:var(--gold)}
@@ -398,16 +398,23 @@
   .fz-lb button{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;font:inherit;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#ffffff33;color:#fff;cursor:pointer}
 
   /* ---------- TIME TRACKING ---------- */
-  .tmr{display:flex;flex-wrap:wrap;align-items:center;gap:1.5mm;margin-top:1mm;font-style:normal}
+  .tmr{display:flex;align-items:center;gap:1.5mm;font-style:normal}
+  .tm-ic{font:inherit;font-size:13px;line-height:1;width:32px;height:32px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #d9c9a3;background:#fffaf0;color:#7a5a1e;border-radius:6px;cursor:pointer;padding:0}
+  .tm-ic:hover{background:#ffe9b8}
+  .tm-ic.stop{border-color:#e8b9b0;background:#fff3f1;color:#a03c2c}
+  .rcol{float:right;display:flex;flex-direction:column;align-items:center;gap:0;margin:-.6mm 0 0 2mm}
+  .rcol .tmr{flex-direction:column;gap:.6mm}
+  .rcol .tm-el{font-size:11px;min-width:0;line-height:1}
+  .rcol .pri{position:static;min-width:32px;min-height:28px;height:28px;font-size:20px;top:auto;right:auto;padding:0}
   .tm-el{font-variant-numeric:tabular-nums;font-weight:700;font-size:10pt;color:var(--muted);min-width:11mm}
   .tm-el.run{color:var(--ok)}
   .tm-b{font:inherit;font-size:8.5pt;border:1px solid #d9c9a3;background:#fffaf0;color:#7a5a1e;border-radius:5px;cursor:pointer;padding:1px 8px;line-height:1.5}
   .tm-b:hover{background:#ffe9b8}
   .tm-b.stop{border-color:#e8b9b0;background:#fff3f1;color:#a03c2c}
-  .fz-tm{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--line)}
+  .fz-tm{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
   .fz-tm:first-of-type{border-top:0}
   .fz-tm small{display:block;color:var(--muted);font-size:9pt}
-  .fz-tm .tmr{margin-top:4px}
+  .fz-tm .tmr{flex:0 0 auto}
 
   .tms{margin:0 0 6mm}
   .tms .flt-head{margin-bottom:0}
@@ -535,8 +542,8 @@
     .tm-addbtn{min-height:40px}
     .arch-offer .btn{min-height:38px}
     .idea-form input,.idea-form textarea{font-size:16px;min-height:44px}
-    ul.check li.hasp{padding-right:40px}
     .pri{font-size:20px;min-width:36px;min-height:36px;top:-8px;right:-4px}
+    .rcol .pri{min-width:32px;min-height:28px;top:auto;right:auto}
     .prio,.flt-res{padding:12px}
     .flt-head{padding:10px 14px;font-size:12pt}
     .flt-opts button{min-height:38px;font-size:10.5pt;padding:4px 12px}
@@ -1188,11 +1195,13 @@ function paySave(path){
 }
 function payCancel(){ payEdit = null; payDraft = ""; payHint = ""; render(); }
 function focusPayInput(){ const el = document.querySelector(".pay-in"); if (el){ el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch(e){} } }
+// Right-hand column of a plan row: the priority star with the stopwatch buttons stacked under it (floated, so the text wraps beside it).
+const rightCol = h => h ? `<span class="rcol">${h}</span>` : "";
 function autoLi(x, box, noStar){
   const open = x.s === "paytotal" && payEdit === x.path;
   const pbox = open ? `<span class="pay-box"><input class="pay-in" type="text" inputmode="numeric" data-k="${x.path}" value="${esc(payDraft)}" placeholder="Importe total" aria-label="Importe total de ${esc(x.name)}"><button type="button" data-act="paysave" data-k="${x.path}">Guardar</button><button type="button" data-act="paycancel">Cancelar</button>${payHint?`<span class="pay-hint">${esc(payHint)}</span>`:""}</span>` : "";
-  const star = !noStar && x.key;
-  return `<li class="auto${star?" hasp":""}"><span class="cb ${open?"on":""}" data-act="${x.s.startsWith("pay")?"pay":"stage"}" data-k="${x.path}" data-s="${x.s}" data-g="${x.gi||0}"${x.sk?` data-tk="${esc(x.key)}"`:""} title="Tildar"></span><span class="txt"><b>${esc(x.name)}</b>${has(x.garment)?`<small>${esc(x.garment)}</small>`:""}<span class="tx">${esc(x.text)}</span>${pbox}${x.sk?timerHtml(x.key):""}</span>${star ? prioStar(x.key) : ""}</li>`;
+  const star = !noStar && x.key, rc = rightCol((star ? prioStar(x.key) : "") + (x.sk ? timerHtml(x.key) : ""));
+  return `<li class="auto${rc?" hasp":""}"><span class="cb ${open?"on":""}" data-act="${x.s.startsWith("pay")?"pay":"stage"}" data-k="${x.path}" data-s="${x.s}" data-g="${x.gi||0}"${x.sk?` data-tk="${esc(x.key)}"`:""} title="Tildar"></span>${rc}<span class="txt"><b>${esc(x.name)}</b>${has(x.garment)?`<small>${esc(x.garment)}</small>`:""}<span class="tx">${esc(x.text)}</span>${pbox}</span></li>`;
 }
 
 /* ===================== CLIENT CARD ===================== */
@@ -1451,8 +1460,9 @@ function addTaskBar(k){
 }
 function manualLi(x, k, i, box, flt){
   const p = `tasks.${k}.${i}`, key = !x.done && x.id && !flt ? "m:" + x.id : null, ro = box || flt;
-  return `<li class="${x.done?"done":""}${key?" hasp":""}"><span class="cb ${x.done?"on":""}" data-act="toggle" data-k="${p}" title="Tildar"></span><span class="txt">${
-    (has(x.who)||EDIT)?`<b>${ro ? esc(x.who) : E(p+".who","Quién")}</b>`:""}<span class="tx">${ro ? esc(x.text) : E(p+".text","Tarea")}</span>${ro ? "" : stepUi(x, k, p)}${!x.done && x.id && has(x.text) && taskStep(x, k) ? timerHtml("m:" + x.id) : ""}</span>${ro ? "" : ctl(p)}${key ? prioStar(key) : ""}</li>`;
+  const tm = !x.done && x.id && has(x.text) && taskStep(x, k) ? timerHtml("m:" + x.id) : "", rc = rightCol((key ? prioStar(key) : "") + tm);
+  return `<li class="${x.done?"done":""}${rc?" hasp":""}"><span class="cb ${x.done?"on":""}" data-act="toggle" data-k="${p}" title="Tildar"></span>${rc}<span class="txt">${
+    (has(x.who)||EDIT)?`<b>${ro ? esc(x.who) : E(p+".who","Quién")}</b>`:""}<span class="tx">${ro ? esc(x.text) : E(p+".text","Tarea")}</span>${ro ? "" : stepUi(x, k, p)}</span>${ro ? "" : ctl(p)}</li>`;
 }
 
 /* ---- priority box: up to 3 open items picked from any list; stored as stable keys in data.priority ---- */
@@ -1558,9 +1568,9 @@ function timerItems(){
 }
 function timerHtml(key){
   const t = timersOf()[key], k = esc(key);
-  const b = (w, label, cls) => `<button type="button" class="tm-b ${cls || ""}" data-act="tmr" data-k="${k}" data-s="${w}">${label}</button>`;
-  if (!t) return `<span class="tmr">${b("start", "▶ Iniciar")}</span>`;
-  return `<span class="tmr"><span class="tm-el${t.start ? " run" : ""}" data-tk="${k}">${fmtClock(timerMs(t))}</span>${t.start ? b("pause", "⏸ Pausar") : b("start", "▶ Seguir")}${b("stop", "⏹ Terminar", "stop")}</span>`;
+  const b = (w, icon, label, cls) => `<button type="button" class="tm-ic ${cls || ""}" data-act="tmr" data-k="${k}" data-s="${w}" aria-label="${label}" title="${label}">${icon}</button>`;
+  if (!t) return `<span class="tmr">${b("start", "▶", "Iniciar cronómetro")}</span>`;
+  return `<span class="tmr"><span class="tm-el${t.start ? " run" : ""}" data-tk="${k}">${fmtClock(timerMs(t))}</span>${t.start ? b("pause", "⏸", "Pausar") : b("start", "▶", "Seguir")}${b("stop", "⏹", "Terminar", "stop")}</span>`;
 }
 function logMinutes(ms){ const m = Math.round(ms / 60000); return m >= 1 ? m : (ms >= 15000 ? 1 : 0); }
 function addLog(e){
