@@ -408,6 +408,29 @@
   .fz-tm small{display:block;color:var(--muted);font-size:9pt}
   .fz-tm .tmr{margin-top:4px}
 
+  .tms{margin:0 0 6mm}
+  .tms .flt-head{margin-bottom:0}
+  .tm-box{background:#fff;border:1px solid var(--line);border-radius:3mm;padding:3mm 3.5mm;margin-top:3mm}
+  .tm-box h4,.tm-form h4{font-family:Georgia,serif;font-size:11pt;color:var(--plum);margin:0 0 2mm}
+  .tm-ty{font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;font-size:8.5pt;margin:2.5mm 0 1mm}
+  .tm-ty:first-of-type{margin-top:0}
+  .tm-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 3mm;padding:1.2mm 0;border-top:1px solid var(--line)}
+  .tm-row small{grid-column:1 / -1;color:var(--muted);font-size:8pt}
+  .tm-avg{color:var(--plum);white-space:nowrap}
+  .tm-ent{padding:1.6mm 0;border-top:1px solid var(--line)}
+  .tm-ent:first-of-type{border-top:0}
+  .tm-em{display:flex;flex-wrap:wrap;align-items:center;gap:1mm 3mm;color:var(--muted);font-size:9pt}
+  .tm-em b{color:var(--ink)}
+  .tm-ea{display:inline-flex;gap:1.5mm;margin-left:auto}
+  .tm-form{background:var(--gold-soft);border:1px solid #ecd9b3;border-radius:3mm;padding:3mm 3.5mm;margin-top:3mm}
+  .tm-l{display:block;font-size:8.5pt;color:var(--muted);margin:2mm 0 .6mm}
+  .tm-form input,.tm-form select{font:inherit;width:100%;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink);min-width:0}
+  .tm-hm{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+  .tm-fb{display:flex;gap:2mm;margin-top:3mm;flex-wrap:wrap}
+  .tm-err{margin:2mm 0 0;color:#a03c2c;font-size:9.5pt}
+  .tm-addbtn{display:inline-block;margin-top:3mm}
+  .tms .fz-tm{padding:2mm 0}
+
   /* ---------- PRINT ---------- */
   .newpage{break-before:page}
   @media print{
@@ -463,6 +486,9 @@
     .stg-back{min-height:34px;font-size:10pt;padding:0 10px}
     .tm-b{min-height:32px;font-size:10pt;padding:0 10px}
     .tm-el{font-size:12pt}
+    .tm-form input,.tm-form select{font-size:16px;min-height:44px}
+    .tm-form .btn{min-height:44px}
+    .tm-addbtn{min-height:40px}
     ul.check li.hasp{padding-right:40px}
     .pri{font-size:20px;min-width:36px;min-height:36px;top:-8px;right:-4px}
     .prio,.flt-res{padding:12px}
@@ -1369,6 +1395,103 @@ function tickTimers(){
 setInterval(() => { if (document.visibilityState === "visible") tickTimers(); }, 1000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") tickTimers(); });
 
+/* ---- "Tiempos de trabajo": averages per garment type and step, entries list, manual add/edit/delete ---- */
+const TM = { open: false, show: 10, form: null };
+const tmBlank = () => ({ id: "", client: "", gtype: "levita", sk: "2b", h: "", m: "", date: localDateKey(new Date(nowMs())), err: "" });
+const typeLabel = ty => (GARMENT_TYPES.find(t => t[0] === ty) || [])[1] || "";
+const stepLabel = sk => (STEP_OPTS.find(o => o[0] === sk) || [])[1] || "";
+const fmtDate = iso => /^\d{4}-\d{2}-\d{2}/.test(iso || "") ? String(iso).slice(0, 10).split("-").reverse().join("/") : "";
+function timeStats(){
+  const by = {};
+  logOf().forEach(e => {
+    const min = Number(e.minutes); if (!(min > 0)) return;
+    const ty = e.gtype || "", sk = e.sk || "", k = ty + "|" + sk;
+    const r = by[k] || (by[k] = { ty, sk, n: 0, tot: 0 });
+    r.n++; r.tot += min;
+  });
+  const ti = ty => { const i = GARMENT_TYPES.findIndex(t => t[0] === ty); return i < 0 ? 99 : i; };
+  const si = sk => { const i = STEP_OPTS.findIndex(o => o[0] === sk); return i < 0 ? 99 : i; };
+  return Object.values(by).sort((a, b) => ti(a.ty) - ti(b.ty) || si(a.sk) - si(b.sk));
+}
+function tmOptions(list, cur, blank){
+  return (blank ? `<option value=""${cur === "" ? " selected" : ""}>${blank}</option>` : "") + list.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("");
+}
+function tmFormHtml(){
+  const f = TM.form; if (!f) return `<button type="button" class="add tm-addbtn" data-act="tmNew">+ Cargar un tiempo a mano</button>`;
+  const names = []; data.groups.forEach(g => (g.blocks || []).forEach(b => (b.clients || []).forEach(c => { if (has(c.name) && !names.includes(c.name)) names.push(c.name); })));
+  return `<div class="tm-form"><h4>${f.id ? "Corregir un tiempo" : "Cargar un tiempo a mano"}</h4>
+    <label class="tm-l" for="tmf_client">Cliente</label><input type="text" id="tmf_client" data-tf="client" list="tmNames" value="${esc(f.client)}" placeholder="Nombre del cliente" autocomplete="off" autocapitalize="sentences"><datalist id="tmNames">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+    <label class="tm-l" for="tmf_gtype">Prenda</label><select id="tmf_gtype" data-tf="gtype">${tmOptions(GARMENT_TYPES, f.gtype, "Sin definir")}</select>
+    <label class="tm-l" for="tmf_sk">Paso</label><select id="tmf_sk" data-tf="sk">${tmOptions(STEP_OPTS.map(o => [o[0], o[1]]), f.sk)}</select>
+    <div class="tm-hm"><span><label class="tm-l" for="tmf_h">Horas</label><input type="number" id="tmf_h" data-tf="h" inputmode="numeric" min="0" max="99" value="${esc(f.h)}" placeholder="0"></span><span><label class="tm-l" for="tmf_m">Minutos</label><input type="number" id="tmf_m" data-tf="m" inputmode="numeric" min="0" max="59" value="${esc(f.m)}" placeholder="0"></span></div>
+    <label class="tm-l" for="tmf_date">Fecha</label><input type="date" id="tmf_date" data-tf="date" value="${esc(f.date)}">
+    ${f.err ? `<p class="tm-err" role="alert">${esc(f.err)}</p>` : ""}
+    <div class="tm-fb"><button type="button" class="btn main" data-act="tmSave">${f.id ? "Guardar cambios" : "Guardar tiempo"}</button><button type="button" class="btn" data-act="tmCancel">Cancelar</button></div></div>`;
+}
+function timeHtml(){
+  const running = Object.keys(timersOf()), stats = timeStats(), log = logOf();
+  let h = `<div class="tms"><button type="button" class="flt-head" data-act="tmToggle" aria-expanded="${TM.open}"><span>Tiempos de trabajo${running.length ? ` · ${running.length} en marcha` : ""}</span><small>${TM.open ? "▴" : "▾"}</small></button>`;
+  if (!TM.open) return h + `</div>`;
+  if (running.length){
+    h += `<div class="tm-box"><h4>En marcha</h4>${running.map(k => { const t = timersOf()[k]; return `<div class="fz-tm"><span><b>${esc(t.client)}</b> · ${esc(t.text)}${has(t.gname) ? `<small>${esc(t.gname)}</small>` : ""}</span>${timerHtml(k)}</div>`; }).join("")}</div>`;
+  }
+  h += `<div class="tm-box"><h4>Cuánto te lleva cada cosa</h4>`;
+  if (!stats.length) h += `<p class="prio-empty">Todavía no hay tiempos. Tocá ▶ Iniciar en un pendiente y ⏹ Terminar cuando lo hagas, o cargalos a mano.</p>`;
+  else {
+    let cur = null;
+    stats.forEach(r => {
+      if (r.ty !== cur){ cur = r.ty; h += `<div class="tm-ty">${esc(typeLabel(r.ty) || "Sin prenda definida")}</div>`; }
+      h += `<div class="tm-row"><span class="tm-st">${esc(stepLabel(r.sk) || "Sin paso")}</span><b class="tm-avg">${fmtDur(r.tot / r.n)}</b><small>promedio · ${r.n} ${r.n === 1 ? "vez" : "veces"} · ${fmtDur(r.tot)} en total</small></div>`;
+    });
+  }
+  h += `</div><div class="tm-box"><h4>Últimos tiempos</h4>`;
+  const recent = log.slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.at || b.id || "").localeCompare(String(a.at || a.id || "")));
+  if (!recent.length) h += `<p class="prio-empty">Sin registros todavía.</p>`;
+  recent.slice(0, TM.show).forEach(e => {
+    h += `<div class="tm-ent"><div class="tm-et"><b>${esc(e.client || "—")}</b> · ${esc(typeLabel(e.gtype) || e.garment || "—")} · ${esc(stepLabel(e.sk) || e.text || "")}</div>
+      <div class="tm-em"><span>${esc(fmtDate(e.date))}${e.src === "manual" ? " · a mano" : ""}</span><b>${fmtDur(e.minutes)}</b>
+      <span class="tm-ea"><button type="button" class="tm-b" data-act="tmEdit" data-k="${esc(e.id)}">✎ Corregir</button><button type="button" class="tm-b stop" data-act="tmDel" data-k="${esc(e.id)}">✕ Borrar</button></span></div></div>`;
+  });
+  if (recent.length > TM.show) h += `<button type="button" class="add tm-addbtn" data-act="tmMore">Ver más (${recent.length - TM.show})</button>`;
+  h += `</div>${tmFormHtml()}</div>`;
+  return h;
+}
+function tmSave(){
+  const f = TM.form; if (!f) return;
+  const client = capFirst(String(f.client || "").trim().replace(/\s+/g, " "));
+  const minutes = (Math.max(0, Math.floor(Number(f.h) || 0)) * 60) + Math.max(0, Math.floor(Number(f.m) || 0));
+  const fail = m => { f.err = m; render(); };
+  if (!client) return fail("Escribí el nombre del cliente.");
+  if (minutes <= 0) return fail("Poné cuánto tiempo fue (horas y/o minutos).");
+  if (minutes > 99 * 60) return fail("Ese tiempo parece demasiado largo. Revisalo.");
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(f.date) ? f.date : localDateKey(new Date(nowMs()));
+  const o = STEP_OPTS.find(x => x[0] === f.sk);
+  ensureTime();
+  const fields = { client, garment: typeLabel(f.gtype), gtype: f.gtype, sk: f.sk, text: o ? o[2] : "", minutes, date };
+  const old = f.id && data.timeLog.find(e => e && e.id === f.id);
+  if (old) Object.assign(old, fields);
+  else data.timeLog.push(Object.assign({ id: newId(), at: new Date(nowMs()).toISOString(), src: "manual" }, fields));
+  TM.form = null; data.updated = today(); persist(); render();
+  toast(old ? "Tiempo corregido." : "Tiempo guardado.");
+}
+function tmEdit(id){
+  const e = logOf().find(x => x.id === id); if (!e) return;
+  const min = Number(e.minutes) || 0;
+  TM.open = true;
+  TM.form = { id, client: e.client || "", gtype: e.gtype || "", sk: stepKeyOk(e.sk) ? e.sk : "2b", h: String(Math.floor(min / 60)), m: String(min % 60), date: /^\d{4}-\d{2}-\d{2}/.test(e.date || "") ? String(e.date).slice(0, 10) : localDateKey(new Date(nowMs())), err: "" };
+  render();
+  const el = document.querySelector(".tm-form"); if (el) el.scrollIntoView({ block: "center" });
+}
+function tmDel(id){
+  const e = logOf().find(x => x.id === id); if (!e) return;
+  if (!confirm(`¿Borrar este tiempo (${fmtDur(e.minutes)} de ${e.client || "sin nombre"})?`)) return;
+  data.timeLog = data.timeLog.filter(x => !(x && x.id === id));
+  if (TM.form && TM.form.id === id) TM.form = null;
+  data.updated = today(); persist(); render();
+}
+document.addEventListener("input", e => { const f = e.target.dataset && e.target.dataset.tf; if (f && TM.form && f in TM.form){ TM.form[f] = e.target.value; TM.form.err = ""; } });
+document.addEventListener("change", e => { const f = e.target.dataset && e.target.dataset.tf; if (f && TM.form && f in TM.form) TM.form[f] = e.target.value; });
+
 const FILTER = { open: false, sel: "" };
 function filterHtml(){
   const counts = stepCounts(), cur = STEP_OPTS.find(o => o[0] === FILTER.sel);
@@ -1393,7 +1516,7 @@ function planHtml(){
         <ul class="check">${planRows(k)}</ul>
         ${addTaskBar(k)}
         ${EDIT && done ? `<button class="add" data-act="clear" data-k="tasks.${k}">Quitar las tildadas</button>`:""}
-      </div>`;}).join("")}</div></div>${filterHtml()}`;
+      </div>`;}).join("")}</div></div>${filterHtml()}${timeHtml()}`;
 }
 
 function groupsHtml(){
@@ -1459,7 +1582,7 @@ function render(){ renderApp(); renderFichaSafe(); }
 let lastTap = null;
 function anchorSelector(el){
   const t = el && el.closest && el.closest("#app [data-k],#app [data-pk],#app [data-ficha]"); if (!t) return null;
-  if (/^(stage|pay|toggle|paysave|paycancel|tmr)$/.test(t.dataset.act || "")) return null; // ticks change what the row is: keep plain scroll
+  if (/^(stage|pay|toggle|paysave|paycancel|tmr|tmToggle|tmNew|tmCancel|tmSave|tmEdit|tmDel|tmMore)$/.test(t.dataset.act || "")) return null; // ticks change what the row is: keep plain scroll
   if (t.dataset.ficha && !t.dataset.k && !t.dataset.pk) return null;
   const q = v => String(v).replace(/["\\]/g, "\\$&");
   // The same item can appear in the priority box and in its plan column: scope the selector to where it was touched.
@@ -1731,6 +1854,13 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t) return;
   const act = t.dataset.act, k = t.dataset.k;
   if (act === "tmr") return timerAct(k, t.dataset.s);
+  if (act === "tmToggle"){ TM.open = !TM.open; return renderApp(); }
+  if (act === "tmNew"){ TM.form = tmBlank(); return render(); }
+  if (act === "tmCancel"){ TM.form = null; return render(); }
+  if (act === "tmSave") return tmSave();
+  if (act === "tmEdit") return tmEdit(k);
+  if (act === "tmDel") return tmDel(k);
+  if (act === "tmMore"){ TM.show += 10; return render(); }
   if (act === "toggle"){ const x = get(k); if (x && !x.done && x.id) finishTimer("m:" + x.id); }
   if (act === "stage" && t.dataset.tk && t.dataset.s !== "back") finishTimer(t.dataset.tk); // ticking a task stops and logs its stopwatch
   if (act === "toggle"){ const before = k.startsWith("tasks.") ? stepCounts() : null; snapshot(); set(k+".done", !get(k+".done")); commit(); if (before) notifyStepsDone(before); return; }
