@@ -451,6 +451,25 @@
   .arch-row .tm-b{align-self:center;flex:0 0 auto}
   .arch-offer{display:flex;align-items:center;justify-content:space-between;gap:2mm;flex-wrap:wrap;margin-top:2mm;padding:1.4mm 2.5mm;background:var(--ok-soft);border-radius:2mm;color:var(--ok);font-weight:600;font-size:9pt}
   .arch-offer .btn{min-height:30px;padding:2px 12px;font-size:9pt}
+  /* ---------- IDEAS (section 7) ---------- */
+  .ideas{margin:8mm 0 6mm}
+  .idea-form{display:flex;flex-direction:column;gap:2mm;margin:0 0 4mm;padding:3mm;border:1px solid var(--line);border-radius:3mm;background:var(--gold-soft)}
+  .idea-form input,.idea-form textarea{font:inherit;border:1px solid var(--line);border-radius:2mm;padding:2mm 3mm;background:#fff;color:var(--ink);width:100%}
+  .idea-form textarea{min-height:16mm;resize:vertical}
+  .idea-err{margin:0;color:#a03c2c;font-size:9pt}
+  .idea{display:flex;gap:3mm;align-items:flex-start;padding:2.4mm 3mm;margin-bottom:2mm;border:1px solid var(--line);border-radius:3mm;background:#fff}
+  .idea.done{background:#f6f3f6}
+  .idea.done .idea-t{text-decoration:line-through;color:var(--muted)}
+  .idea-cb{flex:0 0 auto;width:26px;height:26px;border:2px solid var(--gold);border-radius:6px;background:#fff;color:#fff;font-size:15px;line-height:1;cursor:pointer;padding:0}
+  .idea.done .idea-cb{background:var(--ok);border-color:var(--ok)}
+  .idea-body{flex:1 1 auto;min-width:0}
+  .idea-t{display:block;font-size:10.5pt;overflow-wrap:anywhere}
+  .idea-n{display:block;margin-top:.6mm;color:var(--muted);font-size:9pt;white-space:pre-wrap;overflow-wrap:anywhere}
+  .idea-d{display:block;margin-top:.6mm;color:var(--muted);font-size:8pt}
+  .idea-a{flex:0 0 auto;display:flex;gap:1.5mm}
+  .idea-a button{font:inherit;font-size:10pt;border:1px solid var(--line);background:#fff;color:var(--plum);border-radius:5px;cursor:pointer;min-width:34px;min-height:34px;padding:0 6px}
+  .idea-a button.x{color:#a03c2c;border-color:#e8b9b0}
+  .idea-a button:disabled{opacity:.35;cursor:default}
   tr.sepr td{text-align:left!important;background:var(--plum-soft);color:var(--plum);font-weight:600;font-size:8.5pt;text-transform:uppercase;letter-spacing:.06em}
   .fz-arch{background:var(--ok-soft);border-color:#bcdccb}
   .nc-chk{display:flex;gap:10px;align-items:center;cursor:pointer}
@@ -460,7 +479,7 @@
   .newpage{break-before:page}
   @media print{
     html{background:#fff}
-    .toolbar,.hint,.ctl,.add,.addtask,select.stp-sel.need,.addbar,.stg-back,.agenda,.modal,.toast,.gate,.fz,.fz-lb,.flt,.pri,.ncbar,.tmr,.tms,.arch{display:none!important}
+    .toolbar,.hint,.ctl,.add,.addtask,select.stp-sel.need,.addbar,.stg-back,.agenda,.modal,.toast,.gate,.fz,.fz-lb,.flt,.pri,.ncbar,.tmr,.tms,.arch,.ideas{display:none!important}
     .page{margin:0;padding:0;box-shadow:none;max-width:none}
   }
   @media screen{ .newpage{margin-top:10mm} }
@@ -515,6 +534,7 @@
     .tm-form .btn{min-height:44px}
     .tm-addbtn{min-height:40px}
     .arch-offer .btn{min-height:38px}
+    .idea-form input,.idea-form textarea{font-size:16px;min-height:44px}
     ul.check li.hasp{padding-right:40px}
     .pri{font-size:20px;min-width:36px;min-height:36px;top:-8px;right:-4px}
     .prio,.flt-res{padding:12px}
@@ -724,6 +744,7 @@ function load(){
 //  - tasks.<kind>[].id: stable id for manual tasks (used by the priority box)
 //  - priority: list of stable item keys
 //  - timers: running/paused stopwatches keyed by item key; timeLog: finished time entries (see TIME TRACKING)
+//  - ideas: [{id, title, note, created: "yyyy-mm-dd", done}] business ideas for later (section 7)
 //  - client.archived: "yyyy-mm-dd" when a delivered client was archived (absent = active)
 function migrateData(d){
   if (!d || typeof d !== "object") return d;
@@ -748,6 +769,7 @@ function migrateData(d){
   if (!Array.isArray(d.priority)) d.priority = [];
   if (!d.timers || typeof d.timers !== "object" || Array.isArray(d.timers)) d.timers = {};
   if (!Array.isArray(d.timeLog)) d.timeLog = [];
+  if (!Array.isArray(d.ideas)) d.ideas = [];
   return d;
 }
 function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -819,7 +841,7 @@ function adoptServer(res, conflict){
 
 function busyEditing(){
   const a = document.activeElement;
-  return !!(a && a.classList && a.classList.contains("ed") && EDIT);
+  return !!(a && a.classList && ((a.classList.contains("ed") && EDIT) || a.classList.contains("idea-in")));
 }
 function initSync(){
   if (!HAS_SERVER){ setSync("", "Solo en este dispositivo"); return; }
@@ -1752,7 +1774,7 @@ function renderAppInner(){
   document.getElementById("app").innerHTML =
     `<div class="topband"><div><div class="kicker">Taller de confección</div><h1>Registro Maestro de Confección de Vestuario</h1></div>
       <div class="date">Actualización:<br><b>${esc(data.updated)}</b></div></div>`
-    + planHtml() + agendaHtml() + groupsHtml() + summaryHtml() + processHtml() + criteriaHtml() + archHtml()
+    + planHtml() + agendaHtml() + groupsHtml() + summaryHtml() + processHtml() + criteriaHtml() + archHtml() + ideasHtml()
     + `<div class="ncbar"><button type="button" class="btn main" data-nc="open">+ Agregar un nuevo cliente</button></div>`;
   const bEdit = document.getElementById("bEdit");
   bEdit.textContent = EDIT ? "✓ Terminar" : "✏️ Editar";
@@ -2051,10 +2073,11 @@ document.addEventListener("keydown", e => {
 document.getElementById("bEdit").onclick = () => { if (document.activeElement) document.activeElement.blur(); EDIT = !EDIT; setTimeout(render,0); };
 document.getElementById("bUndo").onclick = () => {
   if (!history.length) return;
-  const keep = { timers: data.timers, timeLog: data.timeLog }; // stopwatches and logged times are never rolled back by Undo
+  const keep = { timers: data.timers, timeLog: data.timeLog, ideas: data.ideas }; // stopwatches, logged times and ideas are never rolled back by Undo
   data = JSON.parse(history.pop());
   if (keep.timers) data.timers = keep.timers;
   if (keep.timeLog) data.timeLog = keep.timeLog;
+  if (keep.ideas) data.ideas = keep.ideas;
   persist(); render();
 };
 document.getElementById("bPrint").onclick = () => window.print();
@@ -2637,6 +2660,58 @@ document.addEventListener("keydown", e => {
   else if (e.key === "Escape" && FICHA.path){ if (lbId) closeLightbox(); else fzBack(); }
 });
 fzEl("fzLb").addEventListener("click", closeLightbox);
+
+/* ===================== IDEAS (section 7) ===================== */
+// data.ideas = [{ id, title, note, created: "yyyy-mm-dd", done }]. Always editable (no edit mode); undo never touches it.
+const IDEAS = { title: "", note: "", err: "", doneOpen: false };
+const ideaList = () => (Array.isArray(data.ideas) ? data.ideas : []).filter(x => x && typeof x === "object");
+function ideaRow(x, pos, n){
+  const id = esc(x.id || "");
+  const d = fmtDate(x.created);
+  return `<div class="idea${x.done ? " done" : ""}"><button type="button" class="idea-cb" data-idea="tick" data-id="${id}" role="checkbox" aria-checked="${x.done ? "true" : "false"}" aria-label="Marcar como hecha">${x.done ? "✓" : ""}</button>
+    <div class="idea-body"><span class="idea-t">${esc(x.title)}</span>${has(x.note) ? `<span class="idea-n">${esc(x.note)}</span>` : ""}${d ? `<span class="idea-d">Anotada el ${esc(d)}</span>` : ""}</div>
+    <div class="idea-a">${x.done ? "" : `<button type="button" data-idea="up" data-id="${id}" aria-label="Subir"${pos === 0 ? " disabled" : ""}>↑</button><button type="button" data-idea="down" data-id="${id}" aria-label="Bajar"${pos === n - 1 ? " disabled" : ""}>↓</button>`}<button type="button" class="x" data-idea="del" data-id="${id}" aria-label="Borrar idea">✕</button></div></div>`;
+}
+function ideasHtml(){
+  const all = ideaList(), open = all.filter(x => !x.done), done = all.filter(x => x.done);
+  let h = `<div class="section ideas">${secTitle(7, "Ideas para el emprendimiento")}
+    <p class="lead">Anotá acá las ideas que se te ocurran para verlas más adelante.</p>
+    <div class="idea-form"><input type="text" class="idea-in" id="ideaTitle" data-ideaf="title" value="${esc(IDEAS.title)}" placeholder="Escribí tu idea" autocomplete="off" autocapitalize="sentences" aria-label="Idea">
+      <textarea class="idea-in" id="ideaNote" data-ideaf="note" rows="2" placeholder="Detalles (opcional)" autocapitalize="sentences" aria-label="Detalles de la idea">${esc(IDEAS.note)}</textarea>
+      ${IDEAS.err ? `<p class="idea-err" role="alert">${esc(IDEAS.err)}</p>` : ""}
+      <button type="button" class="btn main" data-idea="add">+ Agregar idea</button></div>`;
+  h += open.length ? open.map((x, i) => ideaRow(x, i, open.length)).join("") : `<p class="prio-empty">${done.length ? "No quedan ideas pendientes." : "Todavía no anotaste ninguna idea."}</p>`;
+  if (done.length){
+    h += `<button type="button" class="flt-head" style="margin-top:3mm" data-idea="toggleDone" aria-expanded="${IDEAS.doneOpen}"><span>Ideas hechas · ${done.length}</span><small>${IDEAS.doneOpen ? "▴" : "▾"}</small></button>`;
+    if (IDEAS.doneOpen) h += `<div style="margin-top:2mm">${done.map(x => ideaRow(x, 0, 1)).join("")}</div>`;
+  }
+  return h + `</div>`;
+}
+function ideaAct(a, id){
+  ensureIdeas();
+  const L = data.ideas, i = L.findIndex(x => x && x.id === id);
+  if (a === "toggleDone"){ IDEAS.doneOpen = !IDEAS.doneOpen; return renderApp(); }
+  if (a === "add"){
+    const title = capFirst(IDEAS.title.trim().replace(/\s+/g, " ")), note = capFirst(IDEAS.note.trim());
+    if (!title){ IDEAS.err = "Escribí la idea antes de agregarla."; renderApp(); const el = document.getElementById("ideaTitle"); if (el) el.focus(); return; }
+    L.push({ id: newId(), title, note, created: localDateKey(new Date(nowMs())), done: false });
+    IDEAS.title = IDEAS.note = IDEAS.err = ""; commit();
+    const el = document.getElementById("ideaTitle"); if (el) el.focus({ preventScroll: true });
+    return;
+  }
+  if (i < 0) return;
+  if (a === "tick"){ L[i].done = !L[i].done; return commit(); }
+  if (a === "del"){ if (!confirm(`¿Borrar la idea «${L[i].title || "sin título"}»?`)) return; L.splice(i, 1); return commit(); }
+  if (a === "up" || a === "down"){ // swaps with the neighbouring pending idea
+    const step = a === "up" ? -1 : 1; let j = i + step;
+    while (j >= 0 && j < L.length && L[j] && L[j].done) j += step;
+    if (j < 0 || j >= L.length) return;
+    [L[i], L[j]] = [L[j], L[i]]; return commit();
+  }
+}
+function ensureIdeas(){ if (!Array.isArray(data.ideas)) data.ideas = []; }
+document.addEventListener("click", e => { const t = e.target.closest("[data-idea]"); if (t) ideaAct(t.dataset.idea, t.dataset.id); });
+document.addEventListener("input", e => { const f = e.target.dataset && e.target.dataset.ideaf; if (f && f in IDEAS){ IDEAS[f] = e.target.value; IDEAS.err = ""; } });
 
 /* ===================== NEW CLIENT (form overlay) ===================== */
 const NC_BLANK = { open: false, group: "", newGroup: "", name: "", g1type: "levita", g1name: "", two: false, g2type: "pantalon", g2name: "", total: "", paid: "", obs: "", done: false, err: "" };
