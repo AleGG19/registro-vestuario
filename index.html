@@ -197,6 +197,12 @@
 
   /* ---------- PRIORITY BOX, FILTER, NEXT TASKS ---------- */
   ul.check li.hasp{padding-right:8mm}
+  .stp{display:block;font-size:7.6pt;color:var(--muted);margin:.4mm 0 0;letter-spacing:.02em}
+  select.stp-sel,.addtask select{font:inherit;font-size:8.5pt;max-width:100%;border:1px solid var(--line);border-radius:2mm;background:#fff;color:var(--plum);padding:.4mm 1mm;margin-top:.6mm}
+  select.stp-sel.need{border-color:var(--gold)}
+  .addtask{display:none;gap:2mm;align-items:center;flex-wrap:wrap;margin-top:1.5mm}
+  body.editing .addtask{display:flex}
+  .addtask .add{margin:0}
   .pri{position:absolute;right:0;top:-.6mm;font:inherit;font-size:12pt;line-height:1;border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0 1mm}
   .pri.on{color:var(--gold)}
   .pri:hover{color:var(--gold)}
@@ -384,7 +390,7 @@
   .newpage{break-before:page}
   @media print{
     html{background:#fff}
-    .toolbar,.hint,.ctl,.add,.addbar,.stg-back,.agenda,.modal,.toast,.gate,.fz,.fz-lb,.flt,.pri,.ncbar{display:none!important}
+    .toolbar,.hint,.ctl,.add,.addtask,select.stp-sel.need,.addbar,.stg-back,.agenda,.modal,.toast,.gate,.fz,.fz-lb,.flt,.pri,.ncbar{display:none!important}
     .page{margin:0;padding:0;box-shadow:none;max-width:none}
   }
   @media screen{ .newpage{margin-top:10mm} }
@@ -427,6 +433,8 @@
     .ag-nav .btn{min-width:42px}
     .ag-btn{min-height:40px;font-size:10.5pt;padding:0 14px}
     .ctl button,.add{min-height:34px;min-width:34px;font-size:10pt;padding:0 10px}
+    select.stp-sel,.addtask select{min-height:34px;font-size:10pt}
+    .stp{font-size:9pt}
     .cb:before{content:"";position:absolute;inset:-10px}
     .pay-box input{font-size:16px;min-height:40px;width:130px}
     .pay-box button{min-height:40px;font-size:10.5pt;padding:0 14px}
@@ -1134,7 +1142,7 @@ function manualStep(who){ const m = matchClient(who); return m ? clientStep(m.c)
 // Rows of one plan column, in display order: [{key, step, html(inBox)}]. Auto items and manual tasks interleaved by step:
 // per step, auto first, then manual in array order; unmatched manual last. key = stable reference used by the priority box.
 function planItems(k){
-  const autos = autoItems(k), manual = (data.tasks[k] || []).map((x,i) => ({ x, i, step: manualStep(x.who) }));
+  const autos = autoItems(k), manual = (data.tasks[k] || []).map((x,i) => ({ x, i, step: stepNum(taskStep(x, k)) }));
   const rows = [];
   const auto = a => rows.push({ key: a.key, step: a.step, html: box => autoLi(a, box) });
   const man = m => rows.push({ key: m.x.done || !m.x.id ? null : "m:" + m.x.id, step: m.step, html: box => manualLi(m.x, k, m.i, box) });
@@ -1146,10 +1154,43 @@ function planItems(k){
   return rows;
 }
 function planRows(k){ return planItems(k).map(r => r.html(false)).join(""); }
-function manualLi(x, k, i, box){
-  const p = `tasks.${k}.${i}`, key = !x.done && x.id ? "m:" + x.id : null;
+// Step of a manual task, using the filter's keys ("1","2a","2b","3".."6"): the explicit x.step, else inferred from the client
+// named in "who" (step 2 -> molde in the production column, materiales elsewhere), else null. Stored data is never rewritten here.
+const stepKeyOk = v => STEP_OPTS.some(o => o[0] === v);
+function taskStep(x, k){
+  if (!x || typeof x !== "object") return null;
+  if (stepKeyOk(x.step)) return x.step;
+  const s = manualStep(x.who);
+  if (s == null || s >= DELIVERED) return null;
+  return s === 2 ? (k === "prod" ? "2b" : "2a") : String(s);
+}
+const stepNum = sk => sk == null ? null : parseInt(sk, 10);
+function stepSelect(cur, attr, need){
+  return `<select class="stp-sel${cur ? "" : " need"}" ${attr} aria-label="Paso del plan">${cur ? "" : `<option value="" selected disabled>Elegir paso</option>`}${STEP_OPTS.map(o => `<option value="${o[0]}"${o[0] === cur ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select>`;
+}
+function stepUi(x, k, p){
+  const cur = taskStep(x, k);
+  if (EDIT || !cur) return stepSelect(cur, `data-tstep="${p}"`);
+  return `<span class="stp">${esc(STEP_OPTS.find(o => o[0] === cur)[1])}</span>`;
+}
+// Open manual tasks that belong to a step (payments are auto items and never appear here).
+function manualStepItems(){
+  const out = [];
+  PLAN_KINDS.forEach(k => (data.tasks[k] || []).forEach((x, i) => {
+    if (!x || x.done || !has(x.text)) return;
+    const sk = taskStep(x, k); if (sk) out.push({ x, k, i, sk });
+  }));
+  return out;
+}
+const NEWSTEP = { prod: "", coord: "", admin: "" };
+function addTaskBar(k){
+  const cur = stepKeyOk(NEWSTEP[k]) ? NEWSTEP[k] : "";
+  return `<span class="addtask"><select data-newstep="${k}" aria-label="Paso de la tarea nueva" required>${cur ? "" : `<option value="" selected disabled>Paso…</option>`}${STEP_OPTS.map(o => `<option value="${o[0]}"${o[0] === cur ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select><button type="button" class="add" data-act="addTask" data-k="${k}">+ tarea</button></span>`;
+}
+function manualLi(x, k, i, box, flt){
+  const p = `tasks.${k}.${i}`, key = !x.done && x.id && !flt ? "m:" + x.id : null, ro = box || flt;
   return `<li class="${x.done?"done":""}${key?" hasp":""}"><span class="cb ${x.done?"on":""}" data-act="toggle" data-k="${p}" title="Tildar"></span><span class="txt">${
-    (has(x.who)||EDIT)?`<b>${box ? esc(x.who) : E(p+".who","Quién")}</b>`:""}<span class="tx">${box ? esc(x.text) : E(p+".text","Tarea")}</span></span>${box ? "" : ctl(p)}${key ? prioStar(key) : ""}</li>`;
+    (has(x.who)||EDIT)?`<b>${ro ? esc(x.who) : E(p+".who","Quién")}</b>`:""}<span class="tx">${ro ? esc(x.text) : E(p+".text","Tarea")}</span>${ro ? "" : stepUi(x, k, p)}</span>${ro ? "" : ctl(p)}${key ? prioStar(key) : ""}</li>`;
 }
 
 /* ---- priority box: up to 3 open items picked from any list; stored as stable keys in data.priority ---- */
@@ -1194,6 +1235,7 @@ function stepItems(){ return autoItems("prod").concat(autoItems("coord")).filter
 function stepCounts(){
   const n = {}; STEP_OPTS.forEach(o => n[o[0]] = 0);
   stepItems().forEach(x => { if (x.sk in n) n[x.sk]++; });
+  manualStepItems().forEach(m => { if (m.sk in n) n[m.sk]++; });
   return n;
 }
 // The notice only fires around user actions (stageAct / ficha ticks), never on load or remote refresh.
@@ -1216,8 +1258,8 @@ function filterHtml(){
   if (FILTER.open){
     h += `<div class="flt-opts">${STEP_OPTS.map(o => `<button type="button" class="${FILTER.sel === o[0] ? "on" : ""}" data-act="fltPick" data-v="${o[0]}">${esc(o[1])}<i>${counts[o[0]]}</i></button>`).join("")}<button type="button" class="${FILTER.sel ? "" : "on"}" data-act="fltPick" data-v="">Todos</button></div>`;
     if (cur){
-      const items = stepItems().filter(x => x.sk === cur[0]);
-      h += `<div class="flt-res"><h3>${esc(cur[1])}</h3>${items.length ? `<ul class="check">${items.map(x => autoLi(x, false, true)).join("")}</ul>` : `<p class="flt-empty">No quedan pendientes en este paso. 🩷</p>`}</div>`;
+      const items = stepItems().filter(x => x.sk === cur[0]), mans = manualStepItems().filter(m => m.sk === cur[0]);
+      h += `<div class="flt-res"><h3>${esc(cur[1])}</h3>${items.length + mans.length ? `<ul class="check">${items.map(x => autoLi(x, false, true)).join("")}${mans.map(m => manualLi(m.x, m.k, m.i, false, true)).join("")}</ul>` : `<p class="flt-empty">No quedan pendientes en este paso. 🩷</p>`}</div>`;
     } else h += `<p class="prio-empty">Elegí un paso para ver sus pendientes agrupados.</p>`;
   }
   return h + `</div>`;
@@ -1231,7 +1273,7 @@ function planHtml(){
       const done = data.tasks[k].filter(x=>x.done).length;
       return `<div class="col ${c}"><h3>${t}</h3>
         <ul class="check">${planRows(k)}</ul>
-        ${add("tasks."+k,"task","tarea")}
+        ${addTaskBar(k)}
         ${EDIT && done ? `<button class="add" data-act="clear" data-k="tasks.${k}">Quitar las tildadas</button>`:""}
       </div>`;}).join("")}</div></div>${filterHtml()}`;
 }
@@ -1546,6 +1588,11 @@ document.addEventListener("input", e => {
 document.addEventListener("change", e => {
   const k = e.target && e.target.dataset && e.target.dataset.af; if (k) agendaForm[k] = e.target.value;
 });
+document.addEventListener("change", e => {
+  const t = e.target, ds = t && t.dataset; if (!ds) return;
+  if (ds.newstep){ NEWSTEP[ds.newstep] = t.value; return; }
+  if (ds.tstep){ const x = get(ds.tstep); if (!x || typeof x !== "object" || !stepKeyOk(t.value)) return; snapshot(); x.step = t.value; commit(); }
+});
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-ag]"); if (!t) return;
   const a = t.dataset.ag;
@@ -1565,7 +1612,7 @@ document.addEventListener("click", e => {
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t) return;
   const act = t.dataset.act, k = t.dataset.k;
-  if (act === "toggle"){ snapshot(); set(k+".done", !get(k+".done")); return commit(); }
+  if (act === "toggle"){ const before = k.startsWith("tasks.") ? stepCounts() : null; snapshot(); set(k+".done", !get(k+".done")); commit(); if (before) notifyStepsDone(before); return; }
   if (act === "stage") return stageAct(k, t.dataset.s, Number(t.dataset.g) || 0);
   if (act === "prio") return togglePriority(t.dataset.pk);
   if (act === "fltToggle"){ FILTER.open = !FILTER.open; return renderApp(); }
@@ -1577,6 +1624,11 @@ document.addEventListener("click", e => {
   if (!EDIT) return;
   if (act === "cycle"){ const it = get(k); if (!it || it.k === undefined) return; snapshot(); it.k = KINDS[(KINDS.indexOf(it.k)+1)%KINDS.length]; return commit(); }
   if (act === "tone"){ snapshot(); const o = get(k) || {}; o.tone = TONES[(TONES.indexOf(o.tone||"muted")+1)%TONES.length]; set(k,o); return commit(); }
+  if (act === "addTask"){
+    const sel = document.querySelector(`[data-newstep="${k}"]`), st = sel ? sel.value : NEWSTEP[k];
+    if (!stepKeyOk(st)){ toast("Elegí a qué paso pertenece la tarea."); if (sel) sel.focus(); return; }
+    NEWSTEP[k] = st; snapshot(); const arr = data.tasks[k]; arr.push(Object.assign(TPL.task(), { id: newId(), step: st })); commit();
+    const last = document.querySelectorAll(`[data-k^="tasks.${k}.${arr.length-1}."].ed`); if (last[0]) last[0].focus(); return; }
   if (act === "add"){ snapshot(); let arr = get(k); if (!Array.isArray(arr)){ set(k, []); arr = get(k); } arr.push(TPL[t.dataset.tpl]()); commit();
     const last = document.querySelectorAll(`[data-k^="${k}.${arr.length-1}"].ed`); if (last[0]){ last[0].focus(); } return; }
   if (act === "head"){ snapshot(); const g = get(k); if (g.noHead) delete g.noHead; else g.noHead = true; return commit(); }
