@@ -396,11 +396,23 @@
   .fz-lb img{max-width:100%;max-height:100%;object-fit:contain}
   .fz-lb button{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;font:inherit;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#ffffff33;color:#fff;cursor:pointer}
 
+  /* ---------- TIME TRACKING ---------- */
+  .tmr{display:flex;flex-wrap:wrap;align-items:center;gap:1.5mm;margin-top:1mm;font-style:normal}
+  .tm-el{font-variant-numeric:tabular-nums;font-weight:700;font-size:10pt;color:var(--muted);min-width:11mm}
+  .tm-el.run{color:var(--ok)}
+  .tm-b{font:inherit;font-size:8.5pt;border:1px solid #d9c9a3;background:#fffaf0;color:#7a5a1e;border-radius:5px;cursor:pointer;padding:1px 8px;line-height:1.5}
+  .tm-b:hover{background:#ffe9b8}
+  .tm-b.stop{border-color:#e8b9b0;background:#fff3f1;color:#a03c2c}
+  .fz-tm{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--line)}
+  .fz-tm:first-of-type{border-top:0}
+  .fz-tm small{display:block;color:var(--muted);font-size:9pt}
+  .fz-tm .tmr{margin-top:4px}
+
   /* ---------- PRINT ---------- */
   .newpage{break-before:page}
   @media print{
     html{background:#fff}
-    .toolbar,.hint,.ctl,.add,.addtask,select.stp-sel.need,.addbar,.stg-back,.agenda,.modal,.toast,.gate,.fz,.fz-lb,.flt,.pri,.ncbar{display:none!important}
+    .toolbar,.hint,.ctl,.add,.addtask,select.stp-sel.need,.addbar,.stg-back,.agenda,.modal,.toast,.gate,.fz,.fz-lb,.flt,.pri,.ncbar,.tmr,.tms,.arch{display:none!important}
     .page{margin:0;padding:0;box-shadow:none;max-width:none}
   }
   @media screen{ .newpage{margin-top:10mm} }
@@ -449,6 +461,8 @@
     .pay-box input{font-size:16px;min-height:40px;width:130px}
     .pay-box button{min-height:40px;font-size:10.5pt;padding:0 14px}
     .stg-back{min-height:34px;font-size:10pt;padding:0 10px}
+    .tm-b{min-height:32px;font-size:10pt;padding:0 10px}
+    .tm-el{font-size:12pt}
     ul.check li.hasp{padding-right:40px}
     .pri{font-size:20px;min-width:36px;min-height:36px;top:-8px;right:-4px}
     .prio,.flt-res{padding:12px}
@@ -657,6 +671,8 @@ function load(){
 //  - client.stage2: second garment's stage, copied from garment 1 the first time a 2-garment client is seen
 //  - tasks.<kind>[].id: stable id for manual tasks (used by the priority box)
 //  - priority: list of stable item keys
+//  - timers: running/paused stopwatches keyed by item key; timeLog: finished time entries (see TIME TRACKING)
+//  - client.archived: "yyyy-mm-dd" when a delivered client was archived (absent = active)
 function migrateData(d){
   if (!d || typeof d !== "object") return d;
   (d.groups || []).forEach(g => ((g && g.blocks) || []).forEach(b => ((b && b.clients) || []).forEach(c => {
@@ -678,6 +694,8 @@ function migrateData(d){
     });
   });
   if (!Array.isArray(d.priority)) d.priority = [];
+  if (!d.timers || typeof d.timers !== "object" || Array.isArray(d.timers)) d.timers = {};
+  if (!Array.isArray(d.timeLog)) d.timeLog = [];
   return d;
 }
 function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -788,6 +806,7 @@ function today(){ return new Date().toLocaleDateString("es-AR",{day:"numeric",mo
 function snapshot(){ history.push(JSON.stringify(data)); if (history.length > 60) history.shift(); }
 function commit(){
   data.updated = today();
+  settleTimers();
   if (Array.isArray(data.priority) && data.priority.length){ const v = validPriority(); if (v.length !== data.priority.length) data.priority = v; } // drop resolved references
   persist(); render();
 }
@@ -1009,7 +1028,7 @@ function autoLi(x, box, noStar){
   const open = x.s === "paytotal" && payEdit === x.path;
   const pbox = open ? `<span class="pay-box"><input class="pay-in" type="text" inputmode="numeric" data-k="${x.path}" value="${esc(payDraft)}" placeholder="Importe total" aria-label="Importe total de ${esc(x.name)}"><button type="button" data-act="paysave" data-k="${x.path}">Guardar</button><button type="button" data-act="paycancel">Cancelar</button>${payHint?`<span class="pay-hint">${esc(payHint)}</span>`:""}</span>` : "";
   const star = !noStar && x.key;
-  return `<li class="auto${star?" hasp":""}"><span class="cb ${open?"on":""}" data-act="${x.s.startsWith("pay")?"pay":"stage"}" data-k="${x.path}" data-s="${x.s}" data-g="${x.gi||0}" title="Tildar"></span><span class="txt"><b>${esc(x.name)}</b>${has(x.garment)?`<small>${esc(x.garment)}</small>`:""}<span class="tx">${esc(x.text)}</span>${pbox}</span>${star ? prioStar(x.key) : ""}</li>`;
+  return `<li class="auto${star?" hasp":""}"><span class="cb ${open?"on":""}" data-act="${x.s.startsWith("pay")?"pay":"stage"}" data-k="${x.path}" data-s="${x.s}" data-g="${x.gi||0}"${x.sk?` data-tk="${esc(x.key)}"`:""} title="Tildar"></span><span class="txt"><b>${esc(x.name)}</b>${has(x.garment)?`<small>${esc(x.garment)}</small>`:""}<span class="tx">${esc(x.text)}</span>${pbox}${x.sk?timerHtml(x.key):""}</span>${star ? prioStar(x.key) : ""}</li>`;
 }
 
 /* ===================== CLIENT CARD ===================== */
@@ -1200,7 +1219,7 @@ function addTaskBar(k){
 function manualLi(x, k, i, box, flt){
   const p = `tasks.${k}.${i}`, key = !x.done && x.id && !flt ? "m:" + x.id : null, ro = box || flt;
   return `<li class="${x.done?"done":""}${key?" hasp":""}"><span class="cb ${x.done?"on":""}" data-act="toggle" data-k="${p}" title="Tildar"></span><span class="txt">${
-    (has(x.who)||EDIT)?`<b>${ro ? esc(x.who) : E(p+".who","Quién")}</b>`:""}<span class="tx">${ro ? esc(x.text) : E(p+".text","Tarea")}</span>${ro ? "" : stepUi(x, k, p)}</span>${ro ? "" : ctl(p)}${key ? prioStar(key) : ""}</li>`;
+    (has(x.who)||EDIT)?`<b>${ro ? esc(x.who) : E(p+".who","Quién")}</b>`:""}<span class="tx">${ro ? esc(x.text) : E(p+".text","Tarea")}</span>${ro ? "" : stepUi(x, k, p)}${!x.done && x.id && has(x.text) && taskStep(x, k) ? timerHtml("m:" + x.id) : ""}</span>${ro ? "" : ctl(p)}${key ? prioStar(key) : ""}</li>`;
 }
 
 /* ---- priority box: up to 3 open items picked from any list; stored as stable keys in data.priority ---- */
@@ -1260,6 +1279,95 @@ function showDone(names){
   setTimeout(() => document.getElementById("doneOk").focus({ preventScroll: true }), 30);
 }
 function closeDone(){ document.getElementById("doneModal").hidden = true; }
+
+/* ===================== TIME TRACKING ===================== */
+// data.timers  = { [itemKey]: { start: epochMs | null (null = paused), acc: ms already counted, client, gname, gtype, sk, text } }
+//                itemKey is the open item's stable key: auto items "a:..." (see autoItems) or manual tasks "m:<id>".
+// data.timeLog = [ { id, client, garment, gtype, sk, text, minutes, date: "yyyy-mm-dd", at: ISO, src: "timer" | "manual" } ]
+// Running timers are only a start timestamp, so they survive closing the app and sync like any other data.
+const nowMs = () => Date.now();
+function ensureTime(){
+  if (!data.timers || typeof data.timers !== "object" || Array.isArray(data.timers)) data.timers = {};
+  if (!Array.isArray(data.timeLog)) data.timeLog = [];
+}
+const timersOf = () => (data.timers && typeof data.timers === "object" && !Array.isArray(data.timers)) ? data.timers : {};
+const logOf = () => Array.isArray(data.timeLog) ? data.timeLog.filter(e => e && typeof e === "object") : [];
+function timerMs(t){ return (Number(t.acc) || 0) + (t.start ? Math.max(0, nowMs() - t.start) : 0); }
+// Live clock: mm:ss under one hour, then h:mm.
+function fmtClock(ms){
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? `${h}:${String(m).padStart(2, "0")} h` : `${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+function fmtDur(min){
+  min = Math.round(Number(min) || 0);
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60), m = min % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+function garmentTypeOf(c, gi){
+  const g = c.ficha && Array.isArray(c.ficha.garments) ? c.ficha.garments[gi] : null;
+  return g && GARMENT_TYPES.some(t => t[0] === g.type) ? g.type : (gi === 0 ? guessType(c.garment) : "otra");
+}
+// Open items that can carry a stopwatch: key -> what is worked on (copied into the log when it finishes).
+function timerItems(){
+  const map = {};
+  stepItems().forEach(x => {
+    const c = get(x.path); if (!c) return;
+    const g = c.ficha && Array.isArray(c.ficha.garments) ? c.ficha.garments[x.gi] : null;
+    const name = x.gi === 0 ? c.garment : (g && g.name);
+    map[x.key] = { client: x.name, gname: has(name) ? name : garmentLabel(c, x.gi), gtype: garmentTypeOf(c, x.gi), sk: x.sk, text: x.text };
+  });
+  manualStepItems().forEach(m => {
+    if (!m.x.id) return;
+    const mc = matchClient(m.x.who), single = mc && garmentCount(mc.c) === 1;
+    map["m:" + m.x.id] = { client: mc ? mc.c.name : String(m.x.who || ""), gname: single ? (has(mc.c.garment) ? mc.c.garment : garmentLabel(mc.c, 0)) : "", gtype: single ? garmentTypeOf(mc.c, 0) : "", sk: m.sk, text: m.x.text };
+  });
+  return map;
+}
+function timerHtml(key){
+  const t = timersOf()[key], k = esc(key);
+  const b = (w, label, cls) => `<button type="button" class="tm-b ${cls || ""}" data-act="tmr" data-k="${k}" data-s="${w}">${label}</button>`;
+  if (!t) return `<span class="tmr">${b("start", "▶ Iniciar")}</span>`;
+  return `<span class="tmr"><span class="tm-el${t.start ? " run" : ""}" data-tk="${k}">${fmtClock(timerMs(t))}</span>${t.start ? b("pause", "⏸ Pausar") : b("start", "▶ Seguir")}${b("stop", "⏹ Terminar", "stop")}</span>`;
+}
+function logMinutes(ms){ const m = Math.round(ms / 60000); return m >= 1 ? m : (ms >= 15000 ? 1 : 0); }
+function addLog(e){
+  ensureTime();
+  const d = new Date(nowMs());
+  data.timeLog.push(Object.assign({ id: newId(), date: localDateKey(d), at: d.toISOString(), src: "timer" }, e));
+}
+// Stops a stopwatch and stores its time (entries shorter than 15 s are dropped).
+function finishTimer(key, quiet){
+  const t = timersOf()[key]; if (!t) return 0;
+  const min = logMinutes(timerMs(t));
+  delete data.timers[key];
+  if (min > 0) addLog({ client: t.client, garment: t.gname, gtype: t.gtype, sk: t.sk, text: t.text, minutes: min });
+  if (!quiet) toast(min > 0 ? `Tiempo guardado: ${fmtDur(min)}${has(t.client) ? " (" + t.client + ")" : ""}.` : "Fue muy corto: no se guardó el tiempo.");
+  return min;
+}
+// A stopwatch whose task is no longer open (ticked from another place, step changed...) is closed and logged.
+function settleTimers(){
+  const keys = Object.keys(timersOf()); if (!keys.length) return;
+  const open = timerItems();
+  keys.forEach(k => { if (!open[k]) finishTimer(k); });
+}
+function timerAct(key, what){
+  ensureTime();
+  const T = data.timers, t = T[key], now = nowMs();
+  if (what === "start" && !t){ const meta = timerItems()[key]; if (!meta) return; T[key] = Object.assign({ start: now, acc: 0 }, meta); }
+  else if (what === "start" && t && !t.start) t.start = now;
+  else if (what === "pause" && t && t.start){ t.acc = (Number(t.acc) || 0) + (now - t.start); t.start = null; }
+  else if (what === "stop" && t) finishTimer(key);
+  else return;
+  data.updated = today(); persist(); render();
+}
+// Once a second only the clock text is rewritten; nothing is re-rendered, so scroll and focus stay put.
+function tickTimers(){
+  const T = timersOf();
+  document.querySelectorAll(".tm-el").forEach(el => { const t = T[el.dataset.tk]; if (t) el.textContent = fmtClock(timerMs(t)); });
+}
+setInterval(() => { if (document.visibilityState === "visible") tickTimers(); }, 1000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") tickTimers(); });
 
 const FILTER = { open: false, sel: "" };
 function filterHtml(){
@@ -1351,7 +1459,7 @@ function render(){ renderApp(); renderFichaSafe(); }
 let lastTap = null;
 function anchorSelector(el){
   const t = el && el.closest && el.closest("#app [data-k],#app [data-pk],#app [data-ficha]"); if (!t) return null;
-  if (/^(stage|pay|toggle|paysave|paycancel)$/.test(t.dataset.act || "")) return null; // ticks change what the row is: keep plain scroll
+  if (/^(stage|pay|toggle|paysave|paycancel|tmr)$/.test(t.dataset.act || "")) return null; // ticks change what the row is: keep plain scroll
   if (t.dataset.ficha && !t.dataset.k && !t.dataset.pk) return null;
   const q = v => String(v).replace(/["\\]/g, "\\$&");
   // The same item can appear in the priority box and in its plan column: scope the selector to where it was touched.
@@ -1622,6 +1730,9 @@ document.addEventListener("click", e => {
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t) return;
   const act = t.dataset.act, k = t.dataset.k;
+  if (act === "tmr") return timerAct(k, t.dataset.s);
+  if (act === "toggle"){ const x = get(k); if (x && !x.done && x.id) finishTimer("m:" + x.id); }
+  if (act === "stage" && t.dataset.tk && t.dataset.s !== "back") finishTimer(t.dataset.tk); // ticking a task stops and logs its stopwatch
   if (act === "toggle"){ const before = k.startsWith("tasks.") ? stepCounts() : null; snapshot(); set(k+".done", !get(k+".done")); commit(); if (before) notifyStepsDone(before); return; }
   if (act === "stage") return stageAct(k, t.dataset.s, Number(t.dataset.g) || 0);
   if (act === "prio") return togglePriority(t.dataset.pk);
@@ -1675,7 +1786,14 @@ document.addEventListener("keydown", e => {
 });
 
 document.getElementById("bEdit").onclick = () => { if (document.activeElement) document.activeElement.blur(); EDIT = !EDIT; setTimeout(render,0); };
-document.getElementById("bUndo").onclick = () => { if (!history.length) return; data = JSON.parse(history.pop()); persist(); render(); };
+document.getElementById("bUndo").onclick = () => {
+  if (!history.length) return;
+  const keep = { timers: data.timers, timeLog: data.timeLog }; // stopwatches and logged times are never rolled back by Undo
+  data = JSON.parse(history.pop());
+  if (keep.timers) data.timers = keep.timers;
+  if (keep.timeLog) data.timeLog = keep.timeLog;
+  persist(); render();
+};
 document.getElementById("bPrint").onclick = () => window.print();
 function closeMenu(){ document.getElementById("tbMenu").classList.remove("open"); document.getElementById("bMore").setAttribute("aria-expanded","false"); }
 document.getElementById("bMore").onclick = () => {
@@ -1768,6 +1886,7 @@ function fichaMut(fn, redraw = true){
   snapshot();
   const f = ensureFicha(c);
   fn(c, f);
+  settleTimers();
   data.updated = today(); persist(); renderApp();
   if (redraw){ renderFicha(); if (FICHA.meas) renderMeas(); }
 }
@@ -1895,6 +2014,20 @@ function assemblyHtml(f, ed, ro){
     ${ed ? `<div class="fz-asm"><input type="text" id="fzNewAsm" placeholder="Título de la nueva tarea" autocomplete="off" autocapitalize="sentences" aria-label="Título de la nueva tarea"><textarea id="fzNewAsmObs" rows="2" autocapitalize="sentences" placeholder="Observaciones (opcional)" aria-label="Observaciones" style="margin-top:6px"></textarea><button type="button" class="fz-btn main wide" data-fa="addAsm">Agregar tarea</button></div>` : (f.assembly.length ? `<p class="fz-note">Para tildar o cambiar tareas, tocá «Editar».</p>` : "")}</section>`;
 }
 function autoGrow(el){ el.style.height = "auto"; el.style.height = (el.scrollHeight + 2) + "px"; }
+// Open tasks of this client with their stopwatch, plus the time already logged for the client.
+function fichaTimeHtml(c, path){
+  const items = stepItems().filter(x => x.path === path).map(x => ({ key: x.key, text: x.text, sk: x.sk }))
+    .concat(manualStepItems().filter(m => { const mc = matchClient(m.x.who); return mc && mc.path === path && m.x.id; }).map(m => ({ key: "m:" + m.x.id, text: m.x.text, sk: m.sk })));
+  const mins = clientMinutes(c), n = logOf().filter(e => normName(e.client) === normName(c.name) && Number(e.minutes) > 0).length;
+  if (!items.length && !n) return "";
+  const stepName = sk => { const o = STEP_OPTS.find(x => x[0] === sk); return o ? o[1] : ""; };
+  return `<section class="fz-sec"><div class="fz-h"><h3>Tiempos</h3><small>${n ? `${fmtDur(mins)} en ${n} ${n === 1 ? "registro" : "registros"}` : "Sin tiempos registrados"}</small></div>
+    ${items.map(it => `<div class="fz-tm"><span>${esc(it.text)}<small>${esc(stepName(it.sk))}</small></span>${timerHtml(it.key)}</div>`).join("") || `<p class="fz-note" style="margin:0">No quedan pendientes con cronómetro.</p>`}</section>`;
+}
+function clientMinutes(c){
+  const n = normName(c.name);
+  return logOf().reduce((s, e) => s + (normName(e.client) === n ? (Number(e.minutes) || 0) : 0), 0);
+}
 function renderFicha(){
   const root = fzEl("fichaRoot");
   const c = FICHA.path && get(FICHA.path);
@@ -1912,6 +2045,7 @@ function renderFicha(){
         <label class="fz-lbl" for="fzname">Nombre</label><input type="text" id="fzname" data-ff="name" value="${esc(c.name)}" autocomplete="off" autocapitalize="sentences"${ro}></section>
       ${f.garments.map((g, i) => garmentHtml(g, i, ed)).join("")}
       ${f.garments.length < 2 && ed ? `<button type="button" class="fz-btn wide" style="margin:-4px 0 12px" data-fa="addG">+ Agregar segunda prenda</button>` : ""}
+      ${fichaTimeHtml(c, FICHA.path)}
       ${matsHtml(f, ed, ro)}
       ${assemblyHtml(f, ed, ro)}
       <section class="fz-sec"><button type="button" class="fz-link-row" data-fa="meas"><span>Medidas ${hasMeasures(f) ? `<span class="fz-tick" aria-label="Con medidas cargadas">✓</span>` : ""}</span><span aria-hidden="true">›</span></button></section>
