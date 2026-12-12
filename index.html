@@ -1932,7 +1932,7 @@ function measRow(gi, label, val, custom){
   }
   const sx = label === NECK_LABEL ? `<b class="fz-div" data-sixth="${gi}" title="Contorno de cuello dividido 6">${sixthOf(val) ? "÷6 = " + sixthOf(val) : ""}</b>` : "";
   const btns = custom ? `<button type="button" class="fz-x ed" data-fa="renMeas" data-g="${gi}" data-l="${esc(label)}" aria-label="Renombrar medida">✎</button><button type="button" class="fz-x" data-fa="delMeas" data-g="${gi}" data-l="${esc(label)}" aria-label="Quitar medida">✕</button>` : "";
-  return `<div class="fz-meas"><span>${esc(label)}</span>${sx}<input type="text" class="fz-num" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="${esc(label)}" data-mg="${gi}" data-ml="${esc(label)}" value="${val == null ? "" : fmtNum(val)}"><em class="fz-u">cm</em>${btns}</div>`;
+  return `<div class="fz-meas"><span>${esc(label)}</span><input type="text" class="fz-num" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="${esc(label)}" data-mg="${gi}" data-ml="${esc(label)}" value="${val == null ? "" : fmtNum(val)}"><em class="fz-u">cm</em>${sx}${btns}</div>`;
 }
 function renderMeas(){
   const root = fzEl("measRoot");
