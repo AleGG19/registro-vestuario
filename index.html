@@ -955,6 +955,23 @@ function garmentLabel(c, gi){
   const l = one(gi);
   return garmentCount(c) > 1 && one(0) === one(1) ? `${l} ${gi + 1}` : l;
 }
+// Full name of one garment as written (client.garment is the source for garment 1, the ficha name for garment 2).
+// An empty name falls back to the garment's type label ("Pantalón"), so an unnamed garment never renders blank. "" only when
+// there is nothing at all to show (no ficha, no text).
+function garmentName(c, gi){
+  const gs = (c.ficha && Array.isArray(c.ficha.garments)) ? c.ficha.garments : [], g = gs[gi] || {};
+  const n = gi === 0 && has(c.garment) ? c.garment : g.name;
+  if (has(n)) return String(n).trim();
+  const t = GARMENT_TYPES.find(x => x[0] === g.type);
+  if (t && t[0] !== "otra") return t[1];
+  return gi === 0 && !gs.length ? "" : `Prenda ${gi + 1}`;
+}
+// The card's garment line: every garment of the ficha joined with " + ". Clients without a ficha keep their legacy client.garment text.
+function garmentTitle(c){
+  const gs = c.ficha && Array.isArray(c.ficha.garments) ? c.ficha.garments : [];
+  if (!gs.length) return has(c.garment) ? String(c.garment).trim() : "";
+  return Array.from({ length: garmentCount(c) }, (_, i) => garmentName(c, i)).filter(has).join(" + ");
+}
 function stageOfG(c, gi){
   const base = stageOf(c);
   if (gi === 0) return base;
@@ -1044,7 +1061,7 @@ function autoItems(kind){
     // gi = garment index (null = client-level item); disc keeps the priority key from matching a different later task.
     const it = (s, text, o = {}) => {
       const g = o.gi == null ? null : o.gi, per = g != null && many && !o.cl;
-      out.push({ path, s, text: per ? `${text} — ${garmentLabel(c, g)}` : text, name: c.name, garment: many ? "" : c.garment,
+      out.push({ path, s, text: per ? `${text} — ${garmentLabel(c, g)}` : text, name: c.name, garment: many ? "" : garmentName(c, 0),
         step: o.step != null ? o.step : cstep, gi: g == null ? 0 : g, sk: o.sk || null,
         key: `a:${nm}|${g == null || o.cl ? "c" : g}|${s}${o.disc != null ? "|" + o.disc : ""}` });
     };
@@ -1205,7 +1222,8 @@ function clientCard(c, p){
   h += `<span class="pill p-${sl.tone}">${esc(sl.text)}</span>`;
   h += `<div class="who">${E(p+".name","Nombre")}</div>`;
   if (EDIT) h += `<button type="button" class="add fz-openbtn" data-act="ficha" data-k="${p}">Abrir ficha</button>`;
-  if (has(c.garment) || EDIT) h += `<div class="what">${E(p+".garment","Prenda")}</div>`;
+  if (EDIT) h += `<div class="what">${E(p+".garment","Prenda")}</div>`;
+  else if (has(garmentTitle(c))) h += `<div class="what">${esc(garmentTitle(c))}</div>`;
   h += stageIndicator(c, p);
 
   h += derivedStatusHtml(c);
@@ -1433,13 +1451,12 @@ function timerItems(){
   stepItems().forEach(x => {
     const c = get(x.path); if (!c) return;
     const g = c.ficha && Array.isArray(c.ficha.garments) ? c.ficha.garments[x.gi] : null;
-    const name = x.gi === 0 ? c.garment : (g && g.name);
-    map[x.key] = { client: x.name, gname: has(name) ? name : garmentLabel(c, x.gi), gtype: garmentTypeOf(c, x.gi), sk: x.sk, text: x.text };
+    map[x.key] = { client: x.name, gname: garmentName(c, x.gi) || garmentLabel(c, x.gi), gtype: garmentTypeOf(c, x.gi), sk: x.sk, text: x.text };
   });
   manualStepItems().forEach(m => {
     if (!m.x.id) return;
     const mc = matchClient(m.x.who), single = mc && garmentCount(mc.c) === 1;
-    map["m:" + m.x.id] = { client: mc ? mc.c.name : String(m.x.who || ""), gname: single ? (has(mc.c.garment) ? mc.c.garment : garmentLabel(mc.c, 0)) : "", gtype: single ? garmentTypeOf(mc.c, 0) : "", sk: m.sk, text: m.x.text };
+    map["m:" + m.x.id] = { client: mc ? mc.c.name : String(m.x.who || ""), gname: single ? (garmentName(mc.c, 0) || garmentLabel(mc.c, 0)) : "", gtype: single ? garmentTypeOf(mc.c, 0) : "", sk: m.sk, text: m.x.text };
   });
   return map;
 }
@@ -1624,7 +1641,7 @@ function archHtml(){
     const g = data.groups[gi];
     h += `<h4 class="arch-g">${esc(has(g.name) ? g.name : "Sin agrupación")}</h4>`;
     list.filter(x => x.gi === gi).sort((a, b) => String(b.c.archived).localeCompare(String(a.c.archived))).forEach(({ c, path }) => {
-      const garments = clientStages(c).map((_, i) => garmentLabel(c, i)).join(" y "), min = clientMinutes(c);
+      const garments = garmentTitle(c) || clientStages(c).map((_, i) => garmentLabel(c, i)).join(" + "), min = clientMinutes(c);
       const money = typeof c.total === "number" ? `Cobrado ${fmt(Number(c.paid) || 0)} de ${fmt(c.total)}` : (typeof c.paid === "number" ? `Cobrado ${fmt(c.paid)}` : "Sin importes cargados");
       h += `<div class="arch-row"><button type="button" class="arch-main" data-act="archOpen" data-k="${path}"><b>${esc(c.name)}</b><span>${esc(garments)}</span>
         <small>Archivado el ${esc(fmtDate(c.archived))}</small><small>${esc(money)}</small><small>${min > 0 ? `Tiempo registrado: ${fmtDur(min)}` : "Sin tiempos registrados"}</small></button>
