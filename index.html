@@ -1376,6 +1376,29 @@ function matchClient(who){
   })));
   return hits.length === 1 ? hits[0] : null;
 }
+// Renaming a client must not orphan what pointed at the old name: manual tasks ("who"), logged times, stopwatches and
+// priority keys follow the new name. Captured before the name changes (renameRefs), applied after (applyRename). Does nothing
+// when the name is shared with another client (the references would be ambiguous).
+const sameNameCount = nm => { let n = 0; data.groups.forEach(g => (g.blocks || []).forEach(b => (b.clients || []).forEach(c => { if (c && normName(c.name) === nm) n++; }))); return n; };
+function renameRefs(c){
+  const cur = normName(c && c.name); if (!cur || sameNameCount(cur) !== 1) return null;
+  const tasks = [];
+  PLAN_KINDS.forEach(k => (data.tasks[k] || []).forEach(x => { if (x && typeof x === "object" && has(x.who)){ const m = matchClient(x.who); if (m && m.c === c) tasks.push(x); } }));
+  return { cur, tasks, logs: logOf().filter(e => normName(e.client) === cur) };
+}
+function applyRename(r, name){
+  const nn = normName(name); if (!r || !nn || nn === r.cur || sameNameCount(nn) > 1) return; // called after the client already carries the new name
+  r.tasks.forEach(x => { x.who = name; });
+  r.logs.forEach(e => { e.client = name; });
+  const T = timersOf(), pre = `a:${r.cur}|`;
+  Object.keys(T).forEach(k => {
+    const t = T[k]; if (!t || typeof t !== "object") return;
+    if (k.startsWith(pre)){ delete T[k]; T[`a:${nn}|` + k.slice(pre.length)] = t; t.client = name; }
+    else if (normName(t.client) === r.cur) t.client = name;
+  });
+  if (Array.isArray(data.priority)) data.priority = data.priority.map(k => typeof k === "string" && k.startsWith(pre) ? `a:${nn}|` + k.slice(pre.length) : k);
+  r.cur = nn;
+}
 function manualStep(who){ const m = matchClient(who); return m ? clientStep(m.c) : null; }
 
 // Rows of one plan column, in display order: [{key, step, html(inBox)}]. Auto items and manual tasks interleaved by step:
@@ -2144,7 +2167,8 @@ document.addEventListener("focusout", e => {
   const old = get(k);
   if ((old ?? "") === (v ?? "")) return; // untouched fields are never rewritten (no silent capitalization of old data)
   if (typeof v === "string") v = capFirst(v);
-  snapshot(); set(k, v); data.updated = today(); persist();
+  const nameOf = /^(.*\.clients\.\d+)\.name$/.exec(k), ren = nameOf ? renameRefs(get(nameOf[1])) : null;
+  snapshot(); set(k, v); if (ren) applyRename(ren, v); data.updated = today(); persist();
   setTimeout(render, 0); // re-render after focus has moved, keeping it
 });
 document.addEventListener("input", e => { if (e.target.classList && e.target.classList.contains("pay-in")) payDraft = e.target.value; });
@@ -2277,7 +2301,10 @@ function syncMaterialsGate(c, f){
 function fichaSet(key, val){ // text edits (no redraw)
   const c = FICHA.path && get(FICHA.path); if (!c) return;
   const f = ensureFicha(c), p = key.split(":");
-  if (p[0] === "name") c.name = val;
+  if (p[0] === "name"){ // one rename session per open ficha: references are captured at the first keystroke
+    if (!FICHA.ren || FICHA.ren.path !== FICHA.path) FICHA.ren = { path: FICHA.path, r: renameRefs(c) };
+    c.name = val; applyRename(FICHA.ren.r, val);
+  }
   else if (p[0] === "fittingDate") f.fittingDate = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : "";
   else if (p[0] === "g"){ const g = f.garments[+p[1]]; if (!g) return; g[p[2]] = val; if (+p[1] === 0 && p[2] === "name") c.garment = val; }
   else if (p[0] === "m"){ const m = f.materials[+p[1]]; if (m) m.t = val; }
@@ -2287,7 +2314,7 @@ function fichaSet(key, val){ // text edits (no redraw)
 /* ---- open / close (history-aware) ---- */
 function openFicha(path){
   const c = get(path); if (!c || typeof c !== "object") return;
-  FICHA.path = path; FICHA.edit = false; FICHA.meas = false; FICHA.openMat = false; FICHA.openAsm = false; FICHA.msgText = ""; measUI.sleeves = {}; measUI.adding = null; measUI.renaming = null;
+  FICHA.path = path; FICHA.ren = null; FICHA.edit = false; FICHA.meas = false; FICHA.openMat = false; FICHA.openAsm = false; FICHA.msgText = ""; measUI.sleeves = {}; measUI.adding = null; measUI.renaming = null;
   window.history.pushState({ fv: 1 }, "");
   fzEl("fichaRoot").hidden = false; fzEl("fichaRoot").scrollTop = 0;
   renderFicha();
