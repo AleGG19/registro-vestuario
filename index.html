@@ -1091,6 +1091,8 @@ function stageAct(path, what, gi){
   c.stage = Object.assign({}, c.stage || {}, stageOf(c));
   setGarmentStage(c, gi, nx.step, nx.pattern);
   if (nx.materials !== cur.materials) c.stage.materials = nx.materials;
+  // The ficha's materials checklist mirrors the step-2 flag: ticking "Entrega de los materiales" delivers every listed material.
+  if (what === "materials" && nx.materials !== cur.materials && c.ficha && Array.isArray(c.ficha.materials)) c.ficha.materials.forEach(m => { if (m && typeof m === "object") m.done = nx.materials; });
   advanceReady(c);
   commit(); notifyStepsDone(before);
 }
