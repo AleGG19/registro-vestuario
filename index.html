@@ -343,7 +343,12 @@
   .fz-lbl{display:block;font-size:8.5pt;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:8px 0 3px}
   .fz-val{font-size:12pt}
   .fz input[type=text],.fz select,.fz textarea{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
-  .fz textarea{min-height:84px;resize:vertical}
+  .fz textarea{min-height:84px;resize:none;overflow:hidden}
+  .fz input[type=date]{display:block;font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);max-width:100%}
+  .fz-fit{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+  .fz-fit h4{font-family:Georgia,serif;font-size:11.5pt;color:var(--plum);font-weight:normal}
+  .fz-fitv{font-size:12pt}
+  .fz textarea.fz-msg{min-height:120px;margin-top:6px;user-select:text;-webkit-user-select:text}
   .fz input[readonly],.fz textarea[readonly],.fz select:disabled{background:#faf8fa;color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink)}
   .fz-btn{font:inherit;min-height:44px;border:1px solid var(--line);background:#fff;color:var(--plum);border-radius:8px;padding:0 14px;cursor:pointer}
   .fz-btn.main{background:var(--plum);color:#fff;border-color:var(--plum)}
@@ -368,7 +373,12 @@
   .fz-imgwrap .fz-x{position:absolute;top:4px;right:4px;width:34px;min-height:34px;background:#fffffff0}
   .fz-meas{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
   .fz-meas span{flex:1 1 0;min-width:0}
-  .fz .fz-meas input.fz-num{flex:0 0 96px;width:96px;text-align:right}
+  .fz .fz-meas input.fz-num{flex:0 0 84px;width:84px;text-align:right}
+  .fz-u{flex:0 0 auto;font-style:normal;color:var(--muted);font-size:10pt;min-width:1.6em}
+  .fz-div{flex:0 0 auto;color:#9a5b00;font-weight:700;font-size:10.5pt;white-space:nowrap}
+  .fz-div:empty{display:none}
+  .fz-x.ed{color:var(--plum);border-color:var(--line)}
+  .fz .fz-meas.ren input{flex:1 1 0;min-width:0}
   .fz-tgl{font:inherit;font-family:Georgia,serif;font-size:12.5pt;color:var(--plum);background:transparent;border:0;padding:6px 0;margin:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:44px}
   .fz-prev{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
   .fz-prev .fz-imgwrap{flex:0 1 220px;max-width:100%;width:100%}
@@ -1679,13 +1689,16 @@ document.getElementById("bMore").onclick = () => {
 //             (1 or 2 items; item 0 name mirrors client.garment, which stays the card's text)
 //   materials: [{t, done}],
 //   assembly: [{title, obs, done}]   (assembly tasks checklist; optional, defaults to [])
+//   fittingDate: "yyyy-mm-dd" | ""   (date of the garment fitting, "Prueba de vestuario"; per client)
+// Measurement values are keyed by label. Jacket-family garments (levita/chaqueta/saco) used to have "Largo cintura";
+// it is now "Largo espalda", and fichaFix moves any stored value over (never overwriting one already set).
 //   images: [{id, name}]   (id = Google Drive file id; the bytes live in Drive)
 // }
 // A missing client.ficha is derived on the fly from client.garment and only stored on the first edit.
 const GARMENT_TYPES = [["levita","Levita"],["chaqueta","Chaqueta"],["saco","Saco"],["pantalon","Pantalón"],["pollera","Pollera"],["otra","Otra"]];
 const MEAS_TPL = {
   saco: {
-    main: ["Contorno cuello","Contorno pecho","Contorno cintura","Contorno cadera","Altura hombro","Ancho espalda","Largo cintura","Largo total","Altura escote","Largo delantero"],
+    main: ["Contorno cuello","Contorno pecho","Contorno cintura","Contorno cadera","Altura hombro","Ancho espalda","Largo espalda","Largo total","Altura busto","Separación","Altura escote","Largo delantero"],
     sleeves: ["Contorno sisa","Largo codo","Largo puño","Contorno brazo","Contorno puño"]
   },
   pantalon: { main: ["Contorno cintura","Contorno cadera","Alto cadera","Alto tiro","Largo rodilla","Largo tobillo","Contorno rodilla","Contorno tobillo"], sleeves: [] },
@@ -1694,12 +1707,13 @@ const MEAS_TPL = {
 };
 // Levita and chaqueta share the saco measurement list.
 MEAS_TPL.levita = MEAS_TPL.chaqueta = MEAS_TPL.saco;
-const FICHA = { path: null, edit: false, meas: false, openMat: false, openAsm: false };
-const measUI = { sleeves: {}, adding: null };
+const FICHA = { path: null, edit: false, meas: false, openMat: false, openAsm: false, msgText: "" };
+const measUI = { sleeves: {}, adding: null, renaming: null };
 const IMG_MAX = 1600, IMG_QUALITY = 0.8;
 const imgThumb = new Map(), imgFull = new Map(), imgState = new Map();
 const fzEl = id => document.getElementById(id);
 
+const JACKET_TYPES = ["levita", "chaqueta", "saco"], LEGACY_LABEL = "Largo cintura", RENAMED_LABEL = "Largo espalda";
 function guessType(s){
   const n = normName(s);
   if (/levita/.test(n)) return "levita";
@@ -1720,7 +1734,12 @@ function fichaFix(f, c){
     if (!g.measures || typeof g.measures !== "object") g.measures = {};
     if (!g.measures.values || typeof g.measures.values !== "object") g.measures.values = {};
     if (!Array.isArray(g.measures.custom)) g.measures.custom = [];
+    const vals = g.measures.values;
+    if (JACKET_TYPES.includes(g.type) && Object.prototype.hasOwnProperty.call(vals, LEGACY_LABEL) && !g.measures.custom.includes(LEGACY_LABEL)){
+      if (!Object.prototype.hasOwnProperty.call(vals, RENAMED_LABEL)){ vals[RENAMED_LABEL] = vals[LEGACY_LABEL]; delete vals[LEGACY_LABEL]; }
+    }
   });
+  f.fittingDate = typeof f.fittingDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f.fittingDate) ? f.fittingDate : "";
   f.garments[0].name = typeof c.garment === "string" ? c.garment : ""; // the card's text is the source for Prenda 1
   if (!Array.isArray(f.materials)) f.materials = [];
   if (!Array.isArray(f.assembly)) f.assembly = [];
@@ -1764,6 +1783,7 @@ function fichaSet(key, val){ // text edits (no redraw)
   const c = FICHA.path && get(FICHA.path); if (!c) return;
   const f = ensureFicha(c), p = key.split(":");
   if (p[0] === "name") c.name = val;
+  else if (p[0] === "fittingDate") f.fittingDate = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : "";
   else if (p[0] === "g"){ const g = f.garments[+p[1]]; if (!g) return; g[p[2]] = val; if (+p[1] === 0 && p[2] === "name") c.garment = val; }
   else if (p[0] === "m"){ const m = f.materials[+p[1]]; if (m) m.t = val; }
   else if (p[0] === "a"){ const a = f.assembly[+p[1]]; if (a) a[p[2]] = val; }
@@ -1772,13 +1792,13 @@ function fichaSet(key, val){ // text edits (no redraw)
 /* ---- open / close (history-aware) ---- */
 function openFicha(path){
   const c = get(path); if (!c || typeof c !== "object") return;
-  FICHA.path = path; FICHA.edit = false; FICHA.meas = false; FICHA.openMat = false; FICHA.openAsm = false; measUI.sleeves = {}; measUI.adding = null;
+  FICHA.path = path; FICHA.edit = false; FICHA.meas = false; FICHA.openMat = false; FICHA.openAsm = false; FICHA.msgText = ""; measUI.sleeves = {}; measUI.adding = null; measUI.renaming = null;
   window.history.pushState({ fv: 1 }, "");
   fzEl("fichaRoot").hidden = false; fzEl("fichaRoot").scrollTop = 0;
   renderFicha();
 }
 function openMeas(){
-  FICHA.meas = true; measUI.adding = null;
+  FICHA.meas = true; measUI.adding = null; measUI.renaming = null;
   window.history.pushState({ fv: 2 }, "");
   fzEl("measRoot").hidden = false; fzEl("measRoot").scrollTop = 0; renderMeas();
 }
@@ -1833,6 +1853,21 @@ function imagesHtml(f){
     <button type="button" class="fz-btn main wide" data-fa="addImg">+ Agregar imagen</button>
     ${HAS_SERVER ? "" : `<p class="fz-note">Las imágenes necesitan conexión con el servidor. Ingresá el código de acceso para usarlas.</p>`}</section>`;
 }
+const MAT_MSG_HEAD = "¡Hola! desde Tienda Murguera te envío el listado de materiales necesarios para tu traje:";
+function materialsMessage(f){ return MAT_MSG_HEAD + "\n\n" + f.materials.filter(m => has(m.t)).map(m => "• " + m.t.trim()).join("\n"); }
+// Phone share sheet first (WhatsApp etc.); otherwise copy to the clipboard; last resort: show the text to copy by hand.
+function shareMaterials(){
+  const c = FICHA.path && get(FICHA.path); if (!c) return;
+  const text = materialsMessage(fichaView(c));
+  const manual = () => { FICHA.msgText = text; renderFicha(); const el = fzEl("fzMsg"); if (el){ el.focus(); el.select(); } };
+  const copy = () => {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) return manual();
+    navigator.clipboard.writeText(text).then(() => toast("Mensaje copiado"), manual);
+  };
+  if (navigator.share){
+    navigator.share({ text }).catch(err => { if (!err || err.name !== "AbortError") copy(); });
+  } else copy();
+}
 function matsHtml(f, ed, ro){
   const done = f.materials.filter(m => m.done).length, open = FICHA.openMat;
   const head = `<div class="fz-h"><h3><button type="button" class="fz-tgl" data-fa="togMat" aria-expanded="${open}">Materiales <span aria-hidden="true">${open ? "▴" : "▾"}</span></button></h3><small>${f.materials.length ? `${done} de ${f.materials.length} entregados` : ""}</small></div>`;
@@ -1841,6 +1876,8 @@ function matsHtml(f, ed, ro){
       <input type="text" data-ff="m:${i}" value="${esc(m.t)}" autocomplete="off" autocapitalize="sentences" aria-label="Material"${ro}>${ed ? `<button type="button" class="fz-x" data-fa="delMat" data-i="${i}" aria-label="Quitar material">✕</button>` : ""}</div>`).join("");
   return `<section class="fz-sec">${head}
     ${mats || `<p class="fz-note" style="margin:0 0 6px">Sin materiales cargados.</p>`}
+    ${f.materials.some(m => has(m.t)) ? `<button type="button" class="fz-btn wide" data-fa="shareMat">📤 Enviar listado al cliente</button>` : ""}
+    ${FICHA.msgText ? `<p class="fz-note">No se pudo copiar solo. Mantené apretado el texto, copialo y pegalo en el mensaje.</p><textarea id="fzMsg" class="fz-msg" readonly aria-label="Mensaje con el listado de materiales">${esc(FICHA.msgText)}</textarea>` : ""}
     ${ed ? `<div class="fz-add"><input type="text" id="fzNewMat" placeholder="Nuevo material" autocomplete="off" autocapitalize="sentences" aria-label="Nuevo material"><button type="button" class="fz-btn main" data-fa="addMat">Agregar</button></div>` : (f.materials.length ? `<p class="fz-note">Para tildar o cambiar materiales, tocá «Editar».</p>` : "")}</section>`;
 }
 function assemblyHtml(f, ed, ro){
@@ -1850,10 +1887,14 @@ function assemblyHtml(f, ed, ro){
   const rows = f.assembly.map((a, i) => `<div class="fz-asm${a.done ? " done" : ""}"><div class="fz-mat"><button type="button" class="fz-cb" role="checkbox" aria-checked="${a.done ? "true" : "false"}" data-fa="tickAsm" data-i="${i}"${ed ? "" : " disabled"} aria-label="Resuelta">${a.done ? "✓" : ""}</button>
       <input type="text" class="fz-asm-t" data-ff="a:${i}:title" value="${esc(a.title)}" autocomplete="off" autocapitalize="sentences" placeholder="Título de la tarea" aria-label="Título de la tarea"${ro}>${ed ? `<button type="button" class="fz-x" data-fa="delAsm" data-i="${i}" aria-label="Quitar tarea">✕</button>` : ""}</div>
       ${ed || has(a.obs) ? `<textarea data-ff="a:${i}:obs" rows="2" autocapitalize="sentences" placeholder="Observaciones" aria-label="Observaciones"${ro}>${esc(a.obs)}</textarea>` : ""}</div>`).join("");
+  const fd = f.fittingDate, fdShown = fd ? fd.split("-").reverse().join("/") : "—";
+  const fit = `<div class="fz-fit"><h4>Prueba de vestuario</h4>${ed ? `<input type="date" data-ff="fittingDate" value="${esc(fd)}" aria-label="Fecha de la prueba de vestuario">` : `<span class="fz-fitv">${esc(fdShown)}</span>`}</div>`;
   return `<section class="fz-sec">${head}
+    ${fit}
     ${rows || `<p class="fz-note" style="margin:0 0 6px">Sin tareas de ensamble cargadas.</p>`}
     ${ed ? `<div class="fz-asm"><input type="text" id="fzNewAsm" placeholder="Título de la nueva tarea" autocomplete="off" autocapitalize="sentences" aria-label="Título de la nueva tarea"><textarea id="fzNewAsmObs" rows="2" autocapitalize="sentences" placeholder="Observaciones (opcional)" aria-label="Observaciones" style="margin-top:6px"></textarea><button type="button" class="fz-btn main wide" data-fa="addAsm">Agregar tarea</button></div>` : (f.assembly.length ? `<p class="fz-note">Para tildar o cambiar tareas, tocá «Editar».</p>` : "")}</section>`;
 }
+function autoGrow(el){ el.style.height = "auto"; el.style.height = (el.scrollHeight + 2) + "px"; }
 function renderFicha(){
   const root = fzEl("fichaRoot");
   const c = FICHA.path && get(FICHA.path);
@@ -1877,12 +1918,21 @@ function renderFicha(){
       ${imagesHtml(f)}
     </div>`;
   root.scrollTop = top;
+  root.querySelectorAll("textarea").forEach(autoGrow);
   hydrateImages(f);
 }
 
 /* ---- measurements screen ---- */
-function measRow(gi, label, val, removable){
-  return `<div class="fz-meas"><span>${esc(label)}</span><input type="text" class="fz-num" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="${esc(label)}" data-mg="${gi}" data-ml="${esc(label)}" value="${val == null ? "" : fmtNum(val)}">${removable ? `<button type="button" class="fz-x" data-fa="delMeas" data-g="${gi}" data-l="${esc(label)}" aria-label="Quitar medida">✕</button>` : ""}</div>`;
+const NECK_LABEL = "Contorno cuello";
+// A sixth of the neck circumference, up to 2 decimals; "" when the value is empty/invalid.
+function sixthOf(val){ return typeof val === "number" && isFinite(val) ? fmtNum(Math.round(val / 6 * 100) / 100) : ""; }
+function measRow(gi, label, val, custom){
+  if (custom && measUI.renaming && measUI.renaming.g === gi && measUI.renaming.l === label){
+    return `<div class="fz-meas ren"><input type="text" id="fzRenMeas" data-g="${gi}" data-l="${esc(label)}" value="${esc(label)}" autocomplete="off" autocapitalize="sentences" aria-label="Nuevo nombre de la medida"><button type="button" class="fz-btn main" data-fa="renMeasOk" data-g="${gi}">Guardar</button><button type="button" class="fz-btn" data-fa="renMeasNo">Cancelar</button></div>`;
+  }
+  const sx = label === NECK_LABEL ? `<b class="fz-div" data-sixth="${gi}" title="Contorno de cuello dividido 6">${sixthOf(val) ? "÷6 = " + sixthOf(val) : ""}</b>` : "";
+  const btns = custom ? `<button type="button" class="fz-x ed" data-fa="renMeas" data-g="${gi}" data-l="${esc(label)}" aria-label="Renombrar medida">✎</button><button type="button" class="fz-x" data-fa="delMeas" data-g="${gi}" data-l="${esc(label)}" aria-label="Quitar medida">✕</button>` : "";
+  return `<div class="fz-meas"><span>${esc(label)}</span>${sx}<input type="text" class="fz-num" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="${esc(label)}" data-mg="${gi}" data-ml="${esc(label)}" value="${val == null ? "" : fmtNum(val)}"><em class="fz-u">cm</em>${btns}</div>`;
 }
 function renderMeas(){
   const root = fzEl("measRoot");
@@ -1912,6 +1962,7 @@ function renderMeas(){
     <div class="fz-body"><p class="fz-note" style="margin:0 0 10px">${esc(c.name || "")} · cada valor se guarda al salir de la casilla.</p>${sections}</div>`;
   root.scrollTop = top;
   if (measUI.adding != null){ const el = fzEl("fzNewMeas"); if (el) el.focus(); }
+  else if (measUI.renaming){ const el = fzEl("fzRenMeas"); if (el){ el.focus(); el.select(); } }
 }
 function parseMeasure(raw){
   const s = String(raw).trim().replace(/\s+/g, "").replace(",", ".");
@@ -1930,7 +1981,13 @@ function setMeasure(gi, label, raw, el){
   const g = ensureFicha(c).garments[gi];
   if (r.empty) delete g.measures.values[label]; else g.measures.values[label] = r.v;
   el.value = r.empty ? "" : fmtNum(r.v);
+  updateSixth(el);
   data.updated = today(); persist(); renderApp();
+}
+function updateSixth(el){ // keeps the "÷6" figure next to the neck row in step with what is typed
+  const b = el.parentNode && el.parentNode.querySelector("[data-sixth]"); if (!b) return;
+  const r = parseMeasure(el.value), t = r.v != null ? sixthOf(r.v) : "";
+  b.textContent = t ? "÷6 = " + t : "";
 }
 function addCustomMeasure(gi, label){
   label = capFirst(String(label || "").trim().replace(/\s+/g, " "));
@@ -1941,6 +1998,27 @@ function addCustomMeasure(gi, label){
   if ([].concat(L.main, L.sleeves, L.custom).some(l => normName(l) === normName(label))){ toast("Esa medida ya existe en la prenda."); return; }
   measUI.adding = null;
   fichaMut((cc, f) => { f.garments[gi].measures.custom.push(label); });
+  focusMeasure(gi, label); // synchronously inside the user's event, so the phone keyboard stays up on the number field
+}
+function focusMeasure(gi, label){
+  const el = Array.from(fzEl("measRoot").querySelectorAll("input.fz-num")).find(x => Number(x.dataset.mg) === gi && x.dataset.ml === label);
+  if (el){ el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: "center" }); }
+}
+function renameCustomMeasure(gi, old, raw){
+  const label = capFirst(String(raw || "").trim().replace(/\s+/g, " "));
+  if (!label){ toast("Escribí el nombre de la medida."); return; }
+  const c = FICHA.path && get(FICHA.path); if (!c) return;
+  const g = fichaView(c).garments[gi]; if (!g) return;
+  const k = g.measures.custom.indexOf(old); if (k < 0){ measUI.renaming = null; return renderMeas(); }
+  if (label === old){ measUI.renaming = null; return renderMeas(); }
+  const L = measLabels(g);
+  if ([].concat(L.main, L.sleeves, L.custom.filter(l => l !== old)).some(l => normName(l) === normName(label))){ toast("Esa medida ya existe en la prenda."); return; }
+  measUI.renaming = null;
+  fichaMut((cc, f) => {
+    const m = f.garments[gi].measures, i = m.custom.indexOf(old); if (i < 0) return;
+    m.custom[i] = label;
+    if (Object.prototype.hasOwnProperty.call(m.values, old)){ m.values[label] = m.values[old]; delete m.values[old]; }
+  });
 }
 
 /* ---- images ---- */
@@ -2059,8 +2137,9 @@ document.addEventListener("click", e => {
   const a = t.dataset.fa, i = Number(t.dataset.i), gi = Number(t.dataset.g);
   if (a === "back") return fzBack();
   if (a === "meas") return openMeas();
-  if (a === "togMat"){ FICHA.openMat = !FICHA.openMat; return renderFicha(); }
+  if (a === "togMat"){ FICHA.openMat = !FICHA.openMat; FICHA.msgText = ""; return renderFicha(); }
   if (a === "togAsm"){ FICHA.openAsm = !FICHA.openAsm; return renderFicha(); }
+  if (a === "shareMat") return shareMaterials();
   if (a === "viewImg"){
     if (imgState.get(t.dataset.id) === "error"){ imgState.delete(t.dataset.id); paintImg(t.dataset.id); loadThumb(t.dataset.id); return; }
     return openLightbox(t.dataset.id);
@@ -2073,6 +2152,9 @@ document.addEventListener("click", e => {
   }
   if (a === "addMeas"){ measUI.adding = gi; return renderMeas(); }
   if (a === "addMeasNo"){ measUI.adding = null; return renderMeas(); }
+  if (a === "renMeas"){ measUI.renaming = { g: gi, l: t.dataset.l }; measUI.adding = null; return renderMeas(); }
+  if (a === "renMeasNo"){ measUI.renaming = null; return renderMeas(); }
+  if (a === "renMeasOk"){ const el = fzEl("fzRenMeas"); return renameCustomMeasure(gi, el ? el.dataset.l : "", el && el.value); }
   if (a === "addMeasOk") return addCustomMeasure(gi, fzEl("fzNewMeas") && fzEl("fzNewMeas").value);
   if (a === "delMeas"){
     const label = t.dataset.l;
@@ -2116,6 +2198,8 @@ let fzSnapKey = "";
 const fzEdited = new Set(); // ficha fields the user actually typed in (only those get their first letter capitalized)
 document.addEventListener("input", e => {
   const el = e.target, k = el.dataset && el.dataset.ff;
+  if (el.tagName === "TEXTAREA" && fichaRootHas(el)) autoGrow(el);
+  if (el.classList && el.classList.contains("fz-num") && fzEl("measRoot").contains(el)) updateSixth(el);
   if (!k || !FICHA.edit || el.tagName === "SELECT" || !fichaRootHas(el)) return;
   if (fzSnapKey !== k){ snapshot(); fzSnapKey = k; }
   fzEdited.add(k); fichaSet(k, el.value); persist();
@@ -2141,6 +2225,8 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && t.id === "fzNewMat"){ e.preventDefault(); const b = document.querySelector('[data-fa="addMat"]'); if (b) b.click(); }
   else if (e.key === "Enter" && t.id === "fzNewAsm"){ e.preventDefault(); const b = document.querySelector('[data-fa="addAsm"]'); if (b) b.click(); }
   else if (e.key === "Enter" && t.id === "fzNewMeas"){ e.preventDefault(); addCustomMeasure(Number(t.dataset.g), t.value); }
+  else if (e.key === "Enter" && t.id === "fzRenMeas"){ e.preventDefault(); renameCustomMeasure(Number(t.dataset.g), t.dataset.l, t.value); }
+  else if (e.key === "Escape" && t.id === "fzRenMeas"){ e.preventDefault(); measUI.renaming = null; renderMeas(); }
   else if (e.key === "Enter" && t.classList && t.classList.contains("fz-num")){ e.preventDefault(); t.blur(); }
   else if (e.key === "Escape" && FICHA.path){ if (lbId) closeLightbox(); else fzBack(); }
 });
