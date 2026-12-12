@@ -432,6 +432,8 @@
   .tm-addbtn{display:inline-block;margin-top:3mm}
   .tms .fz-tm{padding:2mm 0}
 
+  body.editing ul.st.dv li .ic{background:none;cursor:default}
+  .hand-box{margin:1mm 0 1.5mm;padding-top:1.5mm;border-top:1px dotted var(--line);display:flex;flex-direction:column}
   .cmw{margin-top:auto;padding-top:3.4mm}
   .cmoney{padding-top:2.2mm;border-top:1.5px solid var(--line);position:relative}
   .cmoney:before{content:"Cobros";position:absolute;top:-1.7mm;left:0;background:#fff;padding:0 1.6mm 0 0;font-size:6.8pt;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -1141,18 +1143,56 @@ function moneyBlockHtml(c, p){
   }
   return m ? `<div class="cmw"><div class="cmoney">${m}</div></div>` : "";
 }
+// The card's label and status lines come from the garment stages, so they can never go stale.
+// The hand-written c.pill / c.items are kept in the data (editable in edit mode) but no longer drawn on the card.
+function statusLabel(c){
+  const stages = clientStages(c), step = Math.min(...stages.map(s => s.step));
+  if (step >= DELIVERED) return { text: "Entregado", tone: "ok" };
+  if (step >= 6) return { text: "Listo para entregar", tone: "ok" };
+  if (step === 1) return { text: "Entrevista pendiente", tone: "warn" };
+  return { text: "En proceso", tone: "info" };
+}
+const MILESTONES = ["Medidas", "Materiales", "Molde", "Base para la prueba", "Prueba", "Confección", "Entrega"];
+// [done[], missing[]] milestone names of one garment stage.
+function milestonesOf(st){
+  const n = st.step, done = [], missing = [];
+  const put = (ok, name) => (ok ? done : missing).push(name);
+  put(n > 1, MILESTONES[0]);
+  put(n > 2 || (n === 2 && st.materials), MILESTONES[1]);
+  put(n > 2 || (n === 2 && st.pattern), MILESTONES[2]);
+  for (let i = 3; i <= 6; i++) put(n > i, MILESTONES[i]);
+  return [done, missing];
+}
+function derivedStatusHtml(c){
+  const stages = clientStages(c), many = stages.length > 1;
+  const rows = stages.map((st, gi) => {
+    const who = many ? `<b>${esc(garmentLabel(c, gi))}:</b> ` : "";
+    if (st.step >= DELIVERED) return `<li class="ok"><i class="ic"></i>${who}Todo hecho y entregado</li>`;
+    const [done, missing] = milestonesOf(st);
+    const low = a => a.map((x, i) => i ? x.charAt(0).toLowerCase() + x.slice(1) : x).join(", ");
+    // Only what is next is listed as pending (one step at a time, or the two halves of step 2).
+    const next = st.step === 2 ? missing.filter(m => m === "Materiales" || m === "Molde") : missing.slice(0, 1);
+    if (many) return `<li class="pend"><i class="ic"></i>${who}${done.length} de ${MILESTONES.length} hechos · falta ${esc(low(next).toLowerCase())}</li>`; // two garments: one compact line each
+    return (done.length ? `<li class="ok"><i class="ic"></i>${who}Hecho: ${esc(low(done))}</li>` : "") + `<li class="pend"><i class="ic"></i>${done.length ? "" : who}Falta: ${esc(low(next))}</li>`;
+  });
+  return `<ul class="st dv">${rows.join("")}</ul>`;
+}
 function clientCard(c, p){
   let h = `<div class="card${EDIT?"":" fz-link"}" data-ficha="${p}">${ctl(p,{confirm:`¿Borrar la ficha de ${c.name||"esta persona"}?`})}`;
-  if (has(c.pill && c.pill.text) || EDIT){
-    const tone = (c.pill && c.pill.tone) || "muted";
-    h += `<span class="pill p-${tone}">${EDIT?`<i class="tone" data-act="tone" data-k="${p}.pill" title="Cambiar color"></i>`:""}${E(p+".pill.text","Etiqueta de estado")}</span>`;
-  }
+  const sl = statusLabel(c);
+  h += `<span class="pill p-${sl.tone}">${esc(sl.text)}</span>`;
   h += `<div class="who">${E(p+".name","Nombre")}</div>`;
   if (EDIT) h += `<button type="button" class="add fz-openbtn" data-act="ficha" data-k="${p}">Abrir ficha</button>`;
   if (has(c.garment) || EDIT) h += `<div class="what">${E(p+".garment","Prenda")}</div>`;
   h += stageIndicator(c, p);
 
-  h += stList(p+".items", c.items, "línea de estado");
+  h += derivedStatusHtml(c);
+  if (EDIT){
+    const tone = (c.pill && c.pill.tone) || "muted";
+    h += `<div class="hand-box"><span class="sub-label">Notas escritas a mano (no se ven fuera del modo edición)</span>
+      <span class="pill p-${tone}"><i class="tone" data-act="tone" data-k="${p}.pill" title="Cambiar color"></i>${E(p+".pill.text","Etiqueta escrita a mano")}</span>
+      ${stList(p+".items", c.items, "línea de estado")}</div>`;
+  }
   h += nextTasksHtml(c, p);
   h += archiveOfferHtml(c, p);
   h += moneyBlockHtml(c, p);
@@ -2660,6 +2700,7 @@ function ncSave(){
   if (has(NC.obs)) c.items = [{ k: "info", t: capFirst(NC.obs.trim().replace(/\s+/g, " ")) }];
   const g1 = newGarment(n1), g2 = NC.two ? newGarment(n2) : null;
   g1.type = NC.g1type; if (g2) g2.type = NC.g2type;
+  if (has(NC.obs)) g1.obs = capFirst(NC.obs.trim()); // the card no longer shows hand-written lines, so keep the note visible in the ficha too
   c.ficha = fichaFix({ garments: g2 ? [g1, g2] : [g1] }, c);
   if (g2) c.stage2 = done ? { step: DELIVERED, pattern: true } : { step: 1, pattern: false };
   snapshot();
