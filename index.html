@@ -334,6 +334,7 @@
   .fz-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));background:var(--plum);color:#fff}
   .fz-bar button{font:inherit;min-height:44px;border:0;border-radius:8px;padding:0 14px;background:#ffffff26;color:#fff;cursor:pointer;white-space:nowrap}
   .fz-bar button.on{background:var(--ok)}
+  .fz-bar .ttl.two b{display:block;font-size:15pt;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
   .fz-bar .ttl{flex:1;min-width:0;text-align:center;font-family:Georgia,serif;font-size:13pt;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .fz-body{max-width:640px;margin:0 auto;padding:12px 12px calc(40px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
   .fz-sec{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
@@ -389,6 +390,8 @@
   .fz-asm{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
   .fz-asm .fz-mat{margin-bottom:6px}
   .fz-asm textarea{min-height:60px}
+  .fz-asm-tm{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;margin-top:4px;font-size:10pt;color:var(--muted)}
+  .fz-asm-tm b{color:var(--ink)}
   .fz-asm.done .fz-asm-t{text-decoration:line-through;opacity:.6}
   .fz-err{color:#a03c2c;font-size:10pt;margin:6px 0 0}
   .fz-chk{display:flex;align-items:center;gap:8px;margin:10px 0 2px;min-height:44px}
@@ -403,8 +406,6 @@
   .tm-ic:hover{background:#ffe9b8}
   .tm-ic.stop{border-color:#e8b9b0;background:#fff3f1;color:#a03c2c}
   .rcol{float:right;display:flex;flex-direction:column;align-items:center;gap:0;margin:-.6mm 0 0 2mm}
-  .rcol .tmr{flex-direction:column;gap:.6mm}
-  .rcol .tm-el{font-size:11px;min-width:0;line-height:1}
   .rcol .pri{position:static;min-width:32px;min-height:28px;height:28px;font-size:20px;top:auto;right:auto;padding:0}
   .tm-el{font-variant-numeric:tabular-nums;font-weight:700;font-size:10pt;color:var(--muted);min-width:11mm}
   .tm-el.run{color:var(--ok)}
@@ -752,6 +753,7 @@ function load(){
 // Backward-compatible upgrades applied in memory on read; they only add fields, never drop existing ones.
 //  - client.stage2: second garment's stage, copied from garment 1 the first time a 2-garment client is seen
 //  - tasks.<kind>[].id: stable id for manual tasks (used by the priority box)
+//  - ficha.assembly[].id: stable id for assembly tasks (used by their stopwatches)
 //  - priority: list of stable item keys
 //  - timers: running/paused stopwatches keyed by item key; timeLog: finished time entries (see TIME TRACKING)
 //  - ideas: [{id, title, note, created: "yyyy-mm-dd", done}] business ideas for later (section 7)
@@ -766,6 +768,13 @@ function migrateData(d){
       c.stage2 = { step: st.step, pattern: st.pattern };
     }
   })));
+  const asm = [];
+  (d.groups || []).forEach((g, gi) => ((g && g.blocks) || []).forEach((b, bi) => ((b && b.clients) || []).forEach((c, ci) => {
+    const a = c && c.ficha && c.ficha.assembly; if (!Array.isArray(a)) return;
+    a.forEach((x, i) => { if (x && typeof x === "object") asm.push([x, `s${gi}-${bi}-${ci}-${i}`]); });
+  })));
+  const asmUsed = new Set(asm.map(([x]) => x.id).filter(Boolean));
+  asm.forEach(([x, pos]) => { if (x.id) return; x.id = asmUsed.has(pos) ? newId() : pos; asmUsed.add(x.id); });
   // Deterministic ids (kind + position) so every device migrating the same server copy gets identical data.
   Object.keys(d.tasks || {}).forEach(k => {
     const arr = d.tasks[k]; if (!Array.isArray(arr)) return;
@@ -1195,12 +1204,12 @@ function paySave(path){
 }
 function payCancel(){ payEdit = null; payDraft = ""; payHint = ""; render(); }
 function focusPayInput(){ const el = document.querySelector(".pay-in"); if (el){ el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch(e){} } }
-// Right-hand column of a plan row: the priority star with the stopwatch buttons stacked under it (floated, so the text wraps beside it).
+// Right-hand column of a plan row: the priority star (floated, so the text wraps beside it). Stopwatches live only in the ficha.
 const rightCol = h => h ? `<span class="rcol">${h}</span>` : "";
 function autoLi(x, box, noStar){
   const open = x.s === "paytotal" && payEdit === x.path;
   const pbox = open ? `<span class="pay-box"><input class="pay-in" type="text" inputmode="numeric" data-k="${x.path}" value="${esc(payDraft)}" placeholder="Importe total" aria-label="Importe total de ${esc(x.name)}"><button type="button" data-act="paysave" data-k="${x.path}">Guardar</button><button type="button" data-act="paycancel">Cancelar</button>${payHint?`<span class="pay-hint">${esc(payHint)}</span>`:""}</span>` : "";
-  const star = !noStar && x.key, rc = rightCol((star ? prioStar(x.key) : "") + (x.sk ? timerHtml(x.key) : ""));
+  const star = !noStar && x.key, rc = rightCol(star ? prioStar(x.key) : "");
   return `<li class="auto${rc?" hasp":""}"><span class="cb ${open?"on":""}" data-act="${x.s.startsWith("pay")?"pay":"stage"}" data-k="${x.path}" data-s="${x.s}" data-g="${x.gi||0}"${x.sk?` data-tk="${esc(x.key)}"`:""} title="Tildar"></span>${rc}<span class="txt"><b>${esc(x.name)}</b>${has(x.garment)?`<small>${esc(x.garment)}</small>`:""}<span class="tx">${esc(x.text)}</span>${pbox}</span></li>`;
 }
 
@@ -1460,7 +1469,7 @@ function addTaskBar(k){
 }
 function manualLi(x, k, i, box, flt){
   const p = `tasks.${k}.${i}`, key = !x.done && x.id && !flt ? "m:" + x.id : null, ro = box || flt;
-  const tm = !x.done && x.id && has(x.text) && taskStep(x, k) ? timerHtml("m:" + x.id) : "", rc = rightCol((key ? prioStar(key) : "") + tm);
+  const rc = rightCol(key ? prioStar(key) : "");
   return `<li class="${x.done?"done":""}${rc?" hasp":""}"><span class="cb ${x.done?"on":""}" data-act="toggle" data-k="${p}" title="Tildar"></span>${rc}<span class="txt">${
     (has(x.who)||EDIT)?`<b>${ro ? esc(x.who) : E(p+".who","Quién")}</b>`:""}<span class="tx">${ro ? esc(x.text) : E(p+".text","Tarea")}</span>${ro ? "" : stepUi(x, k, p)}</span>${ro ? "" : ctl(p)}</li>`;
 }
@@ -1525,8 +1534,8 @@ function closeDone(){ document.getElementById("doneModal").hidden = true; }
 
 /* ===================== TIME TRACKING ===================== */
 // data.timers  = { [itemKey]: { start: epochMs | null (null = paused), acc: ms already counted, client, gname, gtype, sk, text } }
-//                itemKey is the open item's stable key: auto items "a:..." (see autoItems) or manual tasks "m:<id>".
-// data.timeLog = [ { id, client, garment, gtype, sk, text, minutes, date: "yyyy-mm-dd", at: ISO, src: "timer" | "manual" } ]
+//                itemKey is the open item's stable key: auto items "a:..." (see autoItems), manual tasks "m:<id>" or assembly tasks "s:<id>".
+// data.timeLog = [ { id, client, garment, gtype, sk, text, minutes, date: "yyyy-mm-dd", at: ISO, src: "timer" | "manual", asm?: assembly task id } ]
 // Running timers are only a start timestamp, so they survive closing the app and sync like any other data.
 const nowMs = () => Date.now();
 function ensureTime(){
@@ -1564,6 +1573,14 @@ function timerItems(){
     const mc = matchClient(m.x.who), single = mc && garmentCount(mc.c) === 1;
     map["m:" + m.x.id] = { client: mc ? mc.c.name : String(m.x.who || ""), gname: single ? (garmentName(mc.c, 0) || garmentLabel(mc.c, 0)) : "", gtype: single ? garmentTypeOf(mc.c, 0) : "", sk: m.sk, text: m.x.text };
   });
+  data.groups.forEach(g => (g.blocks || []).forEach(b => (b.clients || []).forEach(c => {
+    if (!c || !has(c.name) || isArchived(c) || !c.ficha || !Array.isArray(c.ficha.assembly)) return;
+    const single = garmentCount(c) === 1;
+    c.ficha.assembly.forEach(a => {
+      if (!a || !a.id || a.done) return;
+      map["s:" + a.id] = { client: c.name, gname: single ? (garmentName(c, 0) || garmentLabel(c, 0)) : "", gtype: single ? garmentTypeOf(c, 0) : "", sk: "5", text: has(a.title) ? a.title : "Tarea de ensamble", asm: a.id };
+    });
+  })));
   return map;
 }
 function timerHtml(key){
@@ -1583,7 +1600,7 @@ function finishTimer(key, quiet){
   const t = timersOf()[key]; if (!t) return 0;
   const min = logMinutes(timerMs(t));
   delete data.timers[key];
-  if (min > 0) addLog({ client: t.client, garment: t.gname, gtype: t.gtype, sk: t.sk, text: t.text, minutes: min });
+  if (min > 0) addLog(Object.assign({ client: t.client, garment: t.gname, gtype: t.gtype, sk: t.sk, text: t.text, minutes: min }, t.asm ? { asm: t.asm } : {}));
   if (!quiet) toast(min > 0 ? `Tiempo guardado: ${fmtDur(min)}${has(t.client) ? " (" + t.client + ")" : ""}.` : "Fue muy corto: no se guardó el tiempo.");
   return min;
 }
@@ -1593,20 +1610,32 @@ function settleTimers(){
   const open = timerItems();
   keys.forEach(k => { if (!open[k]) finishTimer(k); });
 }
+function pauseTimer(t, now){ t.acc = (Number(t.acc) || 0) + (now - t.start); t.start = null; }
+// An assembly task is part of its client's work: while one is timed, the client's other stopwatches wait, so the total never
+// counts the same minutes twice.
+function pauseOverlaps(key, now){
+  const T = timersOf(), me = normName(T[key] && T[key].client); if (!me) return;
+  const hit = Object.keys(T).filter(k => k !== key && T[k].start && normName(T[k].client) === me && (key.startsWith("s:") || k.startsWith("s:")));
+  hit.forEach(k => pauseTimer(T[k], now));
+  if (hit.length) toast(`Se pausó «${T[hit[0]].text}» para no contar el mismo tiempo dos veces.`);
+}
 function timerAct(key, what){
   ensureTime();
   const T = data.timers, t = T[key], now = nowMs();
   if (what === "start" && !t){ const meta = timerItems()[key]; if (!meta) return; T[key] = Object.assign({ start: now, acc: 0 }, meta); }
   else if (what === "start" && t && !t.start) t.start = now;
-  else if (what === "pause" && t && t.start){ t.acc = (Number(t.acc) || 0) + (now - t.start); t.start = null; }
+  else if (what === "pause" && t && t.start) pauseTimer(t, now);
   else if (what === "stop" && t) finishTimer(key);
   else return;
+  if (what === "start") pauseOverlaps(key, now);
   data.updated = today(); persist(); render();
 }
 // Once a second only the clock text is rewritten; nothing is re-rendered, so scroll and focus stay put.
 function tickTimers(){
   const T = timersOf();
   document.querySelectorAll(".tm-el").forEach(el => { const t = T[el.dataset.tk]; if (t) el.textContent = fmtClock(timerMs(t)); });
+  const tot = fzEl("fzTimeTotal"), c = tot && FICHA.path && get(FICHA.path);
+  if (c) tot.textContent = fmtDur(clientMinutes(c) + openMinutes(c));
 }
 setInterval(() => { if (document.visibilityState === "visible") tickTimers(); }, 1000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") tickTimers(); });
@@ -1622,8 +1651,12 @@ function timeStats(){
   logOf().forEach(e => {
     const min = Number(e.minutes); if (!(min > 0)) return;
     const ty = e.gtype || "", sk = e.sk || "", k = ty + "|" + sk;
-    const r = by[k] || (by[k] = { ty, sk, n: 0, tot: 0 });
-    r.n++; r.tot += min;
+    const r = by[k] || (by[k] = { ty, sk, n: 0, tot: 0, jobs: new Set() });
+    // All the assembly sessions of one garment are a single job, not one occurrence each.
+    const job = e.asm ? normName(e.client) + "|" + (e.garment || "") : "";
+    if (!job || !r.jobs.has(job)) r.n++;
+    if (job) r.jobs.add(job);
+    r.tot += min;
   });
   const ti = ty => { const i = GARMENT_TYPES.findIndex(t => t[0] === ty); return i < 0 ? 99 : i; };
   const si = sk => { const i = STEP_OPTS.findIndex(o => o[0] === sk); return i < 0 ? 99 : i; };
@@ -1652,7 +1685,7 @@ function timeHtml(){
     h += `<div class="tm-box"><h4>En marcha</h4>${running.map(k => { const t = timersOf()[k]; return `<div class="fz-tm"><span><b>${esc(t.client)}</b> · ${esc(t.text)}${has(t.gname) ? `<small>${esc(t.gname)}</small>` : ""}</span>${timerHtml(k)}</div>`; }).join("")}</div>`;
   }
   h += `<div class="tm-box"><h4>Cuánto te lleva cada cosa</h4>`;
-  if (!stats.length) h += `<p class="prio-empty">Todavía no hay tiempos. Tocá ▶ Iniciar en un pendiente y ⏹ Terminar cuando lo hagas, o cargalos a mano.</p>`;
+  if (!stats.length) h += `<p class="prio-empty">Todavía no hay tiempos. Abrí la ficha técnica de un cliente y tocá ▶ en «Tiempos» o en una tarea de ensamble, o cargalos a mano.</p>`;
   else {
     let cur = null;
     stats.forEach(r => {
@@ -1664,7 +1697,7 @@ function timeHtml(){
   const recent = log.slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.at || b.id || "").localeCompare(String(a.at || a.id || "")));
   if (!recent.length) h += `<p class="prio-empty">Sin registros todavía.</p>`;
   recent.slice(0, TM.show).forEach(e => {
-    h += `<div class="tm-ent"><div class="tm-et"><b>${esc(e.client || "—")}</b> · ${esc(typeLabel(e.gtype) || e.garment || "—")} · ${esc(stepLabel(e.sk) || e.text || "")}</div>
+    h += `<div class="tm-ent"><div class="tm-et"><b>${esc(e.client || "—")}</b> · ${esc(typeLabel(e.gtype) || e.garment || "—")} · ${esc(e.asm ? "Ensamble: " + (e.text || "") : stepLabel(e.sk) || e.text || "")}</div>
       <div class="tm-em"><span>${esc(fmtDate(e.date))}${e.src === "manual" ? " · a mano" : ""}</span><b>${fmtDur(e.minutes)}</b>
       <span class="tm-ea"><button type="button" class="tm-b" data-act="tmEdit" data-k="${esc(e.id)}">✎ Corregir</button><button type="button" class="tm-b stop" data-act="tmDel" data-k="${esc(e.id)}">✕ Borrar</button></span></div></div>`;
   });
@@ -1685,7 +1718,7 @@ function tmSave(){
   ensureTime();
   const fields = { client, garment: typeLabel(f.gtype), gtype: f.gtype, sk: f.sk, text: o ? o[2] : "", minutes, date };
   const old = f.id && data.timeLog.find(e => e && e.id === f.id);
-  if (old) Object.assign(old, fields);
+  if (old) Object.assign(old, fields, old.asm ? { text: old.text } : {});
   else data.timeLog.push(Object.assign({ id: newId(), at: new Date(nowMs()).toISOString(), src: "manual" }, fields));
   TM.form = null; data.updated = today(); persist(); render();
   toast(old ? "Tiempo corregido." : "Tiempo guardado.");
@@ -2216,7 +2249,7 @@ document.getElementById("bMore").onclick = () => {
 //   garments: [{type:"levita"|"chaqueta"|"saco"|"pantalon"|"pollera"|"otra", name, obs, measures:{values:{label:number}, custom:[label]}}]
 //             (1 or 2 items; item 0 name mirrors client.garment, which stays the card's text)
 //   materials: [{t, done}],
-//   assembly: [{title, obs, done}]   (assembly tasks checklist; optional, defaults to [])
+//   assembly: [{id, title, obs, done}]   (assembly tasks checklist; optional, defaults to [])
 //   fittingDate: "yyyy-mm-dd" | ""   (date of the garment fitting, "Prueba de vestuario"; per client)
 // Measurement values are keyed by label. Jacket-family garments (levita/chaqueta/saco) used to have "Largo cintura";
 // it is now "Largo espalda", and fichaFix moves any stored value over (never overwriting one already set).
@@ -2314,6 +2347,7 @@ function fichaSet(key, val){ // text edits (no redraw)
   if (p[0] === "name"){ // one rename session per open ficha: references are captured at the first keystroke
     if (!FICHA.ren || FICHA.ren.path !== FICHA.path) FICHA.ren = { path: FICHA.path, r: renameRefs(c) };
     c.name = val; applyRename(FICHA.ren.r, val);
+    const t = fzEl("fzTtlName"); if (t) t.textContent = val;
   }
   else if (p[0] === "fittingDate") f.fittingDate = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : "";
   else if (p[0] === "g"){ const g = f.garments[+p[1]]; if (!g) return; g[p[2]] = val; if (+p[1] === 0 && p[2] === "name") c.garment = val; }
@@ -2412,13 +2446,20 @@ function matsHtml(f, ed, ro){
     ${FICHA.msgText ? `<p class="fz-note">No se pudo copiar solo. Mantené apretado el texto, copialo y pegalo en el mensaje.</p><textarea id="fzMsg" class="fz-msg" readonly aria-label="Mensaje con el listado de materiales">${esc(FICHA.msgText)}</textarea>` : ""}
     ${ed ? `<div class="fz-add"><input type="text" id="fzNewMat" placeholder="Nuevo material" autocomplete="off" autocapitalize="sentences" aria-label="Nuevo material"><button type="button" class="fz-btn main" data-fa="addMat">Agregar</button></div>` : (f.materials.length ? `<p class="fz-note">Para tildar o cambiar materiales, tocá «Editar».</p>` : "")}</section>`;
 }
-function assemblyHtml(f, ed, ro){
+// Stopwatch line of an assembly task: time already logged for it, plus the controls while it is open.
+function asmTimeHtml(a, c){
+  if (!a.id) return "";
+  const n = normName(c.name), min = logOf().reduce((s, e) => s + (e.asm === a.id && normName(e.client) === n ? (Number(e.minutes) || 0) : 0), 0);
+  const ctl = a.done || isArchived(c) ? "" : timerHtml("s:" + a.id);
+  return ctl || min > 0 ? `<div class="fz-asm-tm"><span>Tiempo: <b>${min > 0 ? fmtDur(min) : "sin registrar"}</b></span>${ctl}</div>` : "";
+}
+function assemblyHtml(f, ed, ro, c){
   const done = f.assembly.filter(a => a.done).length, open = FICHA.openAsm;
   const head = `<div class="fz-h"><h3><button type="button" class="fz-tgl" data-fa="togAsm" aria-expanded="${open}">Tareas de ensamble <span aria-hidden="true">${open ? "▴" : "▾"}</span></button></h3><small>${f.assembly.length ? `${done} de ${f.assembly.length} resueltas` : ""}</small></div>`;
   if (!open) return `<section class="fz-sec">${head}</section>`;
   const rows = f.assembly.map((a, i) => `<div class="fz-asm${a.done ? " done" : ""}"><div class="fz-mat"><button type="button" class="fz-cb" role="checkbox" aria-checked="${a.done ? "true" : "false"}" data-fa="tickAsm" data-i="${i}"${ed ? "" : " disabled"} aria-label="Resuelta">${a.done ? "✓" : ""}</button>
       <input type="text" class="fz-asm-t" data-ff="a:${i}:title" value="${esc(a.title)}" autocomplete="off" autocapitalize="sentences" placeholder="Título de la tarea" aria-label="Título de la tarea"${ro}>${ed && i > 0 ? `<button type="button" class="fz-x mv" data-fa="asmUp" data-i="${i}" aria-label="Subir tarea">↑</button>` : ""}${ed && i < f.assembly.length - 1 ? `<button type="button" class="fz-x mv" data-fa="asmDown" data-i="${i}" aria-label="Bajar tarea">↓</button>` : ""}${ed ? `<button type="button" class="fz-x" data-fa="delAsm" data-i="${i}" aria-label="Quitar tarea">✕</button>` : ""}</div>
-      ${ed || has(a.obs) ? `<textarea data-ff="a:${i}:obs" rows="2" autocapitalize="sentences" placeholder="Observaciones" aria-label="Observaciones"${ro}>${esc(a.obs)}</textarea>` : ""}</div>`).join("");
+      ${ed || has(a.obs) ? `<textarea data-ff="a:${i}:obs" rows="2" autocapitalize="sentences" placeholder="Observaciones" aria-label="Observaciones"${ro}>${esc(a.obs)}</textarea>` : ""}${asmTimeHtml(a, c)}</div>`).join("");
   const fd = f.fittingDate, fdShown = fd ? fd.split("-").reverse().join("/") : "—";
   const fit = `<div class="fz-fit"><h4>Prueba de vestuario</h4>${ed ? `<input type="date" data-ff="fittingDate" value="${esc(fd)}" aria-label="Fecha de la prueba de vestuario">` : `<span class="fz-fitv">${esc(fdShown)}</span>`}</div>`;
   return `<section class="fz-sec">${head}
@@ -2431,11 +2472,19 @@ function autoGrow(el){ el.style.height = "auto"; el.style.height = (el.scrollHei
 function fichaTimeHtml(c, path){
   const items = stepItems().filter(x => x.path === path).map(x => ({ key: x.key, text: x.text, sk: x.sk }))
     .concat(manualStepItems().filter(m => { const mc = matchClient(m.x.who); return mc && mc.path === path && m.x.id; }).map(m => ({ key: "m:" + m.x.id, text: m.x.text, sk: m.sk })));
-  const mins = clientMinutes(c), n = logOf().filter(e => normName(e.client) === normName(c.name) && Number(e.minutes) > 0).length;
+  // Assembly tasks are started from their own list; the ones under way also show here.
+  const T = timersOf();
+  (c.ficha && Array.isArray(c.ficha.assembly) ? c.ficha.assembly : []).forEach(a => { const t = a && T["s:" + a.id]; if (t) items.push({ key: "s:" + a.id, text: "Ensamble: " + (a.title || t.text), sk: "5" }); });
+  const mins = clientMinutes(c), open = openMinutes(c), ticking = Object.values(T).some(t => t && normName(t.client) === normName(c.name)), n = logOf().filter(e => normName(e.client) === normName(c.name) && Number(e.minutes) > 0).length;
   if (!items.length && !n) return "";
   const stepName = sk => { const o = STEP_OPTS.find(x => x[0] === sk); return o ? o[1] : ""; };
-  return `<section class="fz-sec"><div class="fz-h"><h3>Tiempos</h3><small>${n ? `${fmtDur(mins)} en ${n} ${n === 1 ? "registro" : "registros"}` : "Sin tiempos registrados"}</small></div>
+  return `<section class="fz-sec"><div class="fz-h"><h3>Tiempos</h3><small>${n || ticking ? `Total: <b id="fzTimeTotal">${fmtDur(mins + open)}</b>` : "Sin tiempos registrados"}</small></div>
     ${items.map(it => `<div class="fz-tm"><span>${esc(it.text)}<small>${esc(stepName(it.sk))}</small></span>${timerHtml(it.key)}</div>`).join("") || `<p class="fz-note" style="margin:0">No quedan pendientes con cronómetro.</p>`}</section>`;
+}
+// Minutes on the client's stopwatches that are still open (running or paused), not logged yet.
+function openMinutes(c){
+  const n = normName(c.name);
+  return Object.values(timersOf()).reduce((s, t) => s + (t && normName(t.client) === n ? timerMs(t) / 60000 : 0), 0);
 }
 function clientMinutes(c){
   const n = normName(c.name);
@@ -2450,7 +2499,7 @@ function renderFicha(){
   }
   const arch = isArchived(c), f = fichaView(c), ed = FICHA.edit && !arch, ro = ed ? "" : " readonly";
   const top = root.scrollTop;
-  root.innerHTML = `<div class="fz-bar"><button type="button" data-fa="back">← Volver</button><span class="ttl">Ficha técnica</span>
+  root.innerHTML = `<div class="fz-bar"><button type="button" data-fa="back">← Volver</button><span class="ttl two">Ficha técnica<b id="fzTtlName">${esc(c.name)}</b></span>
       ${arch ? `<span></span>` : `<button type="button" class="${ed ? "on" : ""}" data-fa="edit">${ed ? "✓ Listo" : "✏️ Editar"}</button>`}</div>
     <div class="fz-body">
       ${arch ? `<section class="fz-sec fz-arch"><h3>Trabajo terminado</h3><p class="fz-note" style="margin:0 0 8px">Archivado el ${esc(fmtDate(c.archived))}. Solo se puede mirar. Para cambiar algo, restauralo.</p><button type="button" class="fz-btn main wide" style="margin:0" data-fa="restore">Restaurar</button></section>` : ""}
@@ -2460,8 +2509,8 @@ function renderFicha(){
       ${f.garments.map((g, i) => garmentHtml(g, i, ed)).join("")}
       ${f.garments.length < 2 && ed ? `<button type="button" class="fz-btn wide" style="margin:-4px 0 12px" data-fa="addG">+ Agregar segunda prenda</button>` : ""}
       ${fichaTimeHtml(c, FICHA.path)}
+      ${assemblyHtml(f, ed, ro, c)}
       ${matsHtml(f, ed, ro)}
-      ${assemblyHtml(f, ed, ro)}
       <section class="fz-sec"><button type="button" class="fz-link-row" data-fa="meas"><span>Medidas ${hasMeasures(f) ? `<span class="fz-tick" aria-label="Con medidas cargadas">✓</span>` : ""}</span><span aria-hidden="true">›</span></button></section>
       ${imagesHtml(f)}
     </div>`;
@@ -2740,7 +2789,7 @@ document.addEventListener("click", e => {
     const el = fzEl("fzNewAsm"), ob = fzEl("fzNewAsmObs"), title = el ? capFirst(el.value.trim().replace(/\s+/g, " ")) : "";
     if (!title){ toast("Escribí el título de la tarea."); if (el) el.focus(); return; }
     const obs = ob ? capFirst(ob.value.trim()) : "";
-    fichaMut((c, f) => { f.assembly.push({ title, obs, done: false }); });
+    fichaMut((c, f) => { f.assembly.push({ id: newId(), title, obs, done: false }); });
     return focusField("fzNewAsm");
   }
   if (a === "addG") return fichaMut((c, f) => {
