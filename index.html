@@ -2471,14 +2471,15 @@ function renderFicha(){
 }
 
 /* ---- measurements screen ---- */
-const NECK_LABEL = "Contorno cuello";
-// A sixth of the neck circumference, up to 2 decimals; "" when the value is empty/invalid.
-function sixthOf(val){ return typeof val === "number" && isFinite(val) ? fmtNum(Math.round(val / 6 * 100) / 100) : ""; }
+const MEASURE_DIVISORS = new Map([["Contorno cuello", 6], ["Contorno pecho", 4], ["Contorno cintura", 4], ["Contorno cadera", 4]]);
+// "÷N = result" for a circumference, up to 2 decimals; "" when the value is empty/invalid.
+function dividedText(val, div){ return typeof val === "number" && isFinite(val) ? `÷${div} = ${fmtNum(Math.round(val / div * 100) / 100)}` : ""; }
 function measRow(gi, label, val, custom){
   if (custom && measUI.renaming && measUI.renaming.g === gi && measUI.renaming.l === label){
     return `<div class="fz-meas ren"><input type="text" id="fzRenMeas" data-g="${gi}" data-l="${esc(label)}" value="${esc(label)}" autocomplete="off" autocapitalize="sentences" aria-label="Nuevo nombre de la medida"><button type="button" class="fz-btn main" data-fa="renMeasOk" data-g="${gi}">Guardar</button><button type="button" class="fz-btn" data-fa="renMeasNo">Cancelar</button></div>`;
   }
-  const sx = label === NECK_LABEL ? `<b class="fz-div" data-sixth="${gi}" title="Contorno de cuello dividido 6">${sixthOf(val) ? "÷6 = " + sixthOf(val) : ""}</b>` : "";
+  const div = MEASURE_DIVISORS.get(label);
+  const sx = div ? `<b class="fz-div" data-div="${div}" title="${esc(label)} dividido ${div}">${dividedText(val, div)}</b>` : "";
   const btns = custom ? `<button type="button" class="fz-x ed" data-fa="renMeas" data-g="${gi}" data-l="${esc(label)}" aria-label="Renombrar medida">✎</button><button type="button" class="fz-x" data-fa="delMeas" data-g="${gi}" data-l="${esc(label)}" aria-label="Quitar medida">✕</button>` : "";
   return `<div class="fz-meas"><span>${esc(label)}</span><input type="text" class="fz-num" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="${esc(label)}" data-mg="${gi}" data-ml="${esc(label)}" value="${val == null ? "" : fmtNum(val)}"><em class="fz-u">cm</em>${sx}${btns}</div>`;
 }
@@ -2529,13 +2530,13 @@ function setMeasure(gi, label, raw, el){
   const g = ensureFicha(c).garments[gi];
   if (r.empty) delete g.measures.values[label]; else g.measures.values[label] = r.v;
   el.value = r.empty ? "" : fmtNum(r.v);
-  updateSixth(el);
+  updateDivided(el);
   data.updated = today(); persist(); renderApp();
 }
-function updateSixth(el){ // keeps the "÷6" figure next to the neck row in step with what is typed
-  const b = el.parentNode && el.parentNode.querySelector("[data-sixth]"); if (!b) return;
-  const r = parseMeasure(el.value), t = r.v != null ? sixthOf(r.v) : "";
-  b.textContent = t ? "÷6 = " + t : "";
+function updateDivided(el){ // keeps the "÷N" figure of a circumference row in step with what is typed
+  const b = el.parentNode && el.parentNode.querySelector("[data-div]"); if (!b) return;
+  const r = parseMeasure(el.value), t = dividedText(r.v, Number(b.dataset.div));
+  b.textContent = t;
 }
 function addCustomMeasure(gi, label){
   label = capFirst(String(label || "").trim().replace(/\s+/g, " "));
@@ -2755,7 +2756,7 @@ const fzEdited = new Set(); // ficha fields the user actually typed in (only tho
 document.addEventListener("input", e => {
   const el = e.target, k = el.dataset && el.dataset.ff;
   if (el.tagName === "TEXTAREA" && fichaRootHas(el)) autoGrow(el);
-  if (el.classList && el.classList.contains("fz-num") && fzEl("measRoot").contains(el)) updateSixth(el);
+  if (el.classList && el.classList.contains("fz-num") && fzEl("measRoot").contains(el)) updateDivided(el);
   if (!k || !FICHA.edit || el.tagName === "SELECT" || !fichaRootHas(el)) return;
   if (fzSnapKey !== k){ snapshot(); fzSnapKey = k; }
   fzEdited.add(k); fichaSet(k, el.value); persist();
