@@ -1107,6 +1107,7 @@ function stageAct(path, what, gi){
   gi = gi === 1 && garmentCount(c) > 1 ? 1 : 0;
   const before = stepCounts();
   snapshot();
+  if (what === "accessories"){ pendingAccessories(c).forEach(m => { m.done = true; }); commit(); return notifyStepsDone(before); }
   const cur = stageOfG(c, gi), nx = stageNext(cur, what);
   c.stage = Object.assign({}, c.stage || {}, stageOf(c));
   setGarmentStage(c, gi, nx.step, nx.pattern);
@@ -1143,6 +1144,9 @@ function cuotaPlan(c){
     if (cum > paid) return { i, n: q.length, amount: q[i].amount, cum };
   }
   return { done: true };
+}
+function pendingAccessories(c){
+  return c.ficha && Array.isArray(c.ficha.materials) ? c.ficha.materials.filter(m => m && typeof m === "object" && m.acc && !m.done) : [];
 }
 function autoItems(kind){
   const out = [];
@@ -1183,6 +1187,9 @@ function autoItems(kind){
     if (kind === "coord"){ // materials are delivered once per client, whichever garment is waiting for them
       const mg = stages.findIndex(s => s.step === 2 && !s.materials);
       if (mg >= 0) it("materials", "Entrega de los materiales necesarios", { gi: mg, cl: true, step: 2, sk: "2a" });
+      // Once the required ones are in, missing accessories stay as a reminder until the work is delivered; they gate nothing.
+      const acc = mg < 0 && cstep >= 2 && cstep < DELIVERED ? pendingAccessories(c) : [];
+      if (acc.length) it("accessories", `Faltan materiales accesorios: ${acc.map(m => has(m.t) ? m.t.trim() : "sin nombre").join(", ")}`, { sk: "2a" });
     }
   })));
   // Order by workflow step (delivered last); Array.sort is stable, so ties keep group order.
