@@ -2293,7 +2293,7 @@ const MEAS_TPL = {
 };
 // Levita and chaqueta share the saco measurement list.
 MEAS_TPL.levita = MEAS_TPL.chaqueta = MEAS_TPL.saco;
-const FICHA = { path: null, edit: false, meas: false, openMat: false, openAsm: false, msgText: "" };
+const FICHA = { path: null, edit: false, meas: false, openMat: false, openAsm: false, msgOpen: false };
 const measUI = { sleeves: {}, adding: null, renaming: null };
 const IMG_MAX = 1600, IMG_QUALITY = 0.8;
 const imgThumb = new Map(), imgFull = new Map(), imgState = new Map();
@@ -2384,7 +2384,7 @@ function fichaSet(key, val){ // text edits (no redraw)
 /* ---- open / close (history-aware) ---- */
 function openFicha(path){
   const c = get(path); if (!c || typeof c !== "object") return;
-  FICHA.path = path; FICHA.ren = null; FICHA.edit = false; FICHA.meas = false; FICHA.openMat = false; FICHA.openAsm = false; FICHA.msgText = ""; measUI.sleeves = {}; measUI.adding = null; measUI.renaming = null;
+  FICHA.path = path; FICHA.ren = null; FICHA.edit = false; FICHA.meas = false; FICHA.openMat = false; FICHA.openAsm = false; FICHA.msgOpen = false; measUI.sleeves = {}; measUI.adding = null; measUI.renaming = null;
   window.history.pushState({ fv: 1 }, "");
   fzEl("fichaRoot").hidden = false; fzEl("fichaRoot").scrollTop = 0;
   renderFicha();
@@ -2453,18 +2453,16 @@ function materialsMessage(f){
     return l.length ? `\n\n${k.title}:\n` + l.map(m => "• " + m.t.trim()).join("\n") : "";
   }).join("");
 }
-// Phone share sheet first (WhatsApp etc.); otherwise copy to the clipboard; last resort: show the text to copy by hand.
-function shareMaterials(){
+// The message is shown in the ficha and copied with one button; the user pastes it wherever they want (no share sheet).
+function copyMaterials(){
   const c = FICHA.path && get(FICHA.path); if (!c) return;
-  const text = materialsMessage(fichaView(c));
-  const manual = () => { FICHA.msgText = text; renderFicha(); const el = fzEl("fzMsg"); if (el){ el.focus(); el.select(); } };
-  const copy = () => {
-    if (!navigator.clipboard || !navigator.clipboard.writeText) return manual();
-    navigator.clipboard.writeText(text).then(() => toast("Mensaje copiado"), manual);
+  const manual = () => { // clipboard not available: leave the text selected to copy by hand
+    const el = fzEl("fzMsg"); if (el){ el.focus(); el.select(); }
+    let done = false; try { done = document.execCommand("copy"); } catch(e){}
+    toast(done ? "Mensaje copiado. Ya podés pegarlo." : "No se pudo copiar solo. El texto quedó seleccionado: copialo a mano.");
   };
-  if (navigator.share){
-    navigator.share({ text }).catch(err => { if (!err || err.name !== "AbortError") copy(); });
-  } else copy();
+  if (!navigator.clipboard || !navigator.clipboard.writeText) return manual();
+  navigator.clipboard.writeText(materialsMessage(fichaView(c))).then(() => toast("Mensaje copiado. Ya podés pegarlo."), manual);
 }
 function matsHtml(f, ed, ro){
   const open = FICHA.openMat, of = acc => f.materials.filter(m => !!m.acc === acc), cnt = l => `${l.filter(m => m.done).length} de ${l.length}`;
@@ -2481,8 +2479,7 @@ function matsHtml(f, ed, ro){
   };
   return `<section class="fz-sec">${head}
     ${MAT_CATS.map(cat).join("")}
-    ${f.materials.some(m => has(m.t)) ? `<button type="button" class="fz-btn wide" data-fa="shareMat">📤 Enviar listado al cliente</button>` : ""}
-    ${FICHA.msgText ? `<p class="fz-note">No se pudo copiar solo. Mantené apretado el texto, copialo y pegalo en el mensaje.</p><textarea id="fzMsg" class="fz-msg" readonly aria-label="Mensaje con el listado de materiales">${esc(FICHA.msgText)}</textarea>` : ""}
+    ${f.materials.some(m => has(m.t)) ? `<button type="button" class="fz-btn wide" data-fa="showMsg" aria-expanded="${FICHA.msgOpen}">${FICHA.msgOpen ? "Ocultar mensaje" : "📋 Generar mensaje para el cliente"}</button>${FICHA.msgOpen ? `<textarea id="fzMsg" class="fz-msg" readonly aria-label="Mensaje con el listado de materiales">${esc(materialsMessage(f))}</textarea><button type="button" class="fz-btn main wide" data-fa="copyMsg">Copiar mensaje</button>` : ""}` : ""}
     ${ed ? (f.materials.length ? `<p class="fz-note">Con ↓ y ↑ pasás un material de una lista a la otra.</p>` : "") : `<p class="fz-note">Para agregar, tildar o cambiar materiales, tocá «Editar».</p>`}</section>`;
 }
 // Stopwatch line of a workshop task: time already logged for it (entries accepted by "mine"), plus the controls while it is open.
@@ -2787,9 +2784,10 @@ document.addEventListener("click", e => {
   if (a === "back") return fzBack();
   if (a === "restore") return restoreClient(FICHA.path);
   if (a === "meas") return openMeas();
-  if (a === "togMat"){ FICHA.openMat = !FICHA.openMat; FICHA.msgText = ""; return renderFicha(); }
+  if (a === "togMat"){ FICHA.openMat = !FICHA.openMat; FICHA.msgOpen = false; return renderFicha(); }
   if (a === "togAsm"){ FICHA.openAsm = !FICHA.openAsm; return renderFicha(); }
-  if (a === "shareMat") return shareMaterials();
+  if (a === "showMsg"){ FICHA.msgOpen = !FICHA.msgOpen; return renderFicha(); }
+  if (a === "copyMsg") return copyMaterials();
   if (a === "viewImg"){
     if (imgState.get(t.dataset.id) === "error"){ imgState.delete(t.dataset.id); paintImg(t.dataset.id); loadThumb(t.dataset.id); return; }
     return openLightbox(t.dataset.id);
