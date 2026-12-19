@@ -355,6 +355,9 @@
   .fz-btn.main{background:var(--plum);color:#fff;border-color:var(--plum)}
   .fz-btn.del{color:#a03c2c;border-color:#e6c3bd}
   .fz-btn.wide{width:100%;margin-top:8px}
+  .fz-cat{margin:0 0 14px}
+  .fz-cat h4{font-family:Georgia,serif;font-size:11.5pt;color:var(--plum);font-weight:normal;margin:0}
+  .fz-cat .fz-note{margin:2px 0 8px}
   .fz-mat{display:flex;align-items:center;gap:8px;margin-bottom:6px}
   .fz-mat input{flex:1 1 0}
   .fz-cb{flex:0 0 32px;width:32px;height:32px;border:2px solid var(--plum);border-radius:7px;background:#fff;color:#fff;font-size:18px;line-height:1;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
@@ -1108,8 +1111,8 @@ function stageAct(path, what, gi){
   c.stage = Object.assign({}, c.stage || {}, stageOf(c));
   setGarmentStage(c, gi, nx.step, nx.pattern);
   if (nx.materials !== cur.materials) c.stage.materials = nx.materials;
-  // The ficha's materials checklist mirrors the step-2 flag: ticking "Entrega de los materiales" delivers every listed material.
-  if (what === "materials" && nx.materials !== cur.materials && c.ficha && Array.isArray(c.ficha.materials)) c.ficha.materials.forEach(m => { if (m && typeof m === "object") m.done = nx.materials; });
+  // The ficha's materials checklist mirrors the step-2 flag: ticking "Entrega de los materiales necesarios" delivers every required one (accessories are ticked on their own).
+  if (what === "materials" && nx.materials !== cur.materials && c.ficha && Array.isArray(c.ficha.materials)) c.ficha.materials.forEach(m => { if (m && typeof m === "object" && !m.acc) m.done = nx.materials; });
   advanceReady(c);
   commit(); notifyStepsDone(before);
 }
@@ -1179,7 +1182,7 @@ function autoItems(kind){
     });
     if (kind === "coord"){ // materials are delivered once per client, whichever garment is waiting for them
       const mg = stages.findIndex(s => s.step === 2 && !s.materials);
-      if (mg >= 0) it("materials", "Entrega de los materiales", { gi: mg, cl: true, step: 2, sk: "2a" });
+      if (mg >= 0) it("materials", "Entrega de los materiales necesarios", { gi: mg, cl: true, step: 2, sk: "2a" });
     }
   })));
   // Order by workflow step (delivered last); Array.sort is stable, so ties keep group order.
@@ -2263,7 +2266,7 @@ document.getElementById("bMore").onclick = () => {
 // client.ficha = {
 //   garments: [{type:"levita"|"chaqueta"|"saco"|"pantalon"|"pollera"|"otra", name, obs, measures:{values:{label:number}, custom:[label]}}]
 //             (1 or 2 items; item 0 name mirrors client.garment, which stays the card's text)
-//   materials: [{t, done}],
+//   materials: [{t, done, acc?: true}]  (acc = accessory: may arrive later, never holds back step 3; absent = required),
 //   assembly: [{id, title, obs, done}]   (assembly tasks checklist; optional, defaults to [])
 //   fittingDate: "yyyy-mm-dd" | ""   (date of the garment fitting, "Prueba de vestuario"; per client)
 // Measurement values are keyed by label. Jacket-family garments (levita/chaqueta/saco) used to have "Largo cintura";
@@ -2348,11 +2351,12 @@ function fichaMut(fn, redraw = true){
   data.updated = today(); persist(); renderApp();
   if (redraw){ renderFicha(); if (FICHA.meas) renderMeas(); }
 }
-// Keeps the step-2 gate coherent: materials flag = every material (at least one) delivered. A garment already waiting
+// Keeps the step-2 gate coherent: materials flag = every required material (at least one) delivered; accessories do not count. A garment already waiting
 // at step 2 with its pattern done moves on to step 3 once the materials are complete.
 function syncMaterialsGate(c, f){
-  if (!f.materials.length) return;
-  const all = f.materials.every(m => m.done);
+  const req = f.materials.filter(m => !m.acc);
+  if (!req.length) return;
+  const all = req.every(m => m.done);
   const st = stageOf(c);
   if (st.materials !== all){ c.stage = Object.assign({}, c.stage || {}, st, { materials: all }); advanceReady(c); }
 }
@@ -2435,7 +2439,13 @@ function imagesHtml(f){
     ${HAS_SERVER ? "" : `<p class="fz-note">Las imágenes necesitan conexión con el servidor. Ingresá el código de acceso para usarlas.</p>`}</section>`;
 }
 const MAT_MSG_HEAD = "¡Hola! desde Tienda Murguera te envío el listado de materiales necesarios para tu traje:";
-function materialsMessage(f){ return MAT_MSG_HEAD + "\n\n" + f.materials.filter(m => has(m.t)).map(m => "• " + m.t.trim()).join("\n"); }
+const MAT_CATS = [{ acc: false, title: "Materiales necesarios", note: "Hacen falta para la base. Con todos tildados y el molde listo, pasa al paso 3." }, { acc: true, title: "Materiales accesorios", note: "Pueden llegar después: no frenan el trabajo." }];
+function materialsMessage(f){
+  return MAT_MSG_HEAD + MAT_CATS.map(k => {
+    const l = f.materials.filter(m => has(m.t) && !!m.acc === k.acc);
+    return l.length ? `\n\n${k.title}:\n` + l.map(m => "• " + m.t.trim()).join("\n") : "";
+  }).join("");
+}
 // Phone share sheet first (WhatsApp etc.); otherwise copy to the clipboard; last resort: show the text to copy by hand.
 function shareMaterials(){
   const c = FICHA.path && get(FICHA.path); if (!c) return;
@@ -2450,16 +2460,23 @@ function shareMaterials(){
   } else copy();
 }
 function matsHtml(f, ed, ro){
-  const done = f.materials.filter(m => m.done).length, open = FICHA.openMat;
-  const head = `<div class="fz-h"><h3><button type="button" class="fz-tgl" data-fa="togMat" aria-expanded="${open}">Materiales <span aria-hidden="true">${open ? "▴" : "▾"}</span></button></h3><small>${f.materials.length ? `${done} de ${f.materials.length} entregados` : ""}</small></div>`;
+  const open = FICHA.openMat, of = acc => f.materials.filter(m => !!m.acc === acc), cnt = l => `${l.filter(m => m.done).length} de ${l.length}`;
+  const sum = MAT_CATS.filter(k => of(k.acc).length).map(k => `${k.acc ? "Accesorios" : "Necesarios"} ${cnt(of(k.acc))}`).join(" · ");
+  const head = `<div class="fz-h"><h3><button type="button" class="fz-tgl" data-fa="togMat" aria-expanded="${open}">Materiales <span aria-hidden="true">${open ? "▴" : "▾"}</span></button></h3><small>${sum}</small></div>`;
   if (!open) return `<section class="fz-sec">${head}</section>`;
-  const mats = f.materials.map((m, i) => `<div class="fz-mat"><button type="button" class="fz-cb" role="checkbox" aria-checked="${m.done ? "true" : "false"}" data-fa="tick" data-i="${i}"${ed ? "" : " disabled"} aria-label="Entregado">${m.done ? "✓" : ""}</button>
-      <input type="text" data-ff="m:${i}" value="${esc(m.t)}" autocomplete="off" autocapitalize="sentences" aria-label="Material"${ro}>${ed ? `<button type="button" class="fz-x" data-fa="delMat" data-i="${i}" aria-label="Quitar material">✕</button>` : ""}</div>`).join("");
+  // data-i is always the position in f.materials, so both lists share the same handlers.
+  const row = (m, i) => `<div class="fz-mat"><button type="button" class="fz-cb" role="checkbox" aria-checked="${m.done ? "true" : "false"}" data-fa="tick" data-i="${i}"${ed ? "" : " disabled"} aria-label="Entregado">${m.done ? "✓" : ""}</button>
+      <input type="text" data-ff="m:${i}" value="${esc(m.t)}" autocomplete="off" autocapitalize="sentences" aria-label="Material"${ro}>${ed ? `<button type="button" class="fz-x mv" data-fa="moveMat" data-i="${i}" aria-label="Pasar a ${m.acc ? "necesarios" : "accesorios"}" title="Pasar a ${m.acc ? "necesarios" : "accesorios"}">${m.acc ? "↑" : "↓"}</button><button type="button" class="fz-x" data-fa="delMat" data-i="${i}" aria-label="Quitar material">✕</button>` : ""}</div>`;
+  const cat = k => {
+    const id = k.acc ? "fzNewMatAcc" : "fzNewMat", rows = f.materials.map((m, i) => !!m.acc === k.acc ? row(m, i) : "").join("");
+    return `<div class="fz-cat"><h4>${k.title}</h4><p class="fz-note">${k.note}</p>${rows || `<p class="fz-note">Sin materiales cargados.</p>`}
+      ${ed ? `<div class="fz-add"><input type="text" id="${id}" class="fz-newmat" placeholder="Nuevo material ${k.acc ? "accesorio" : "necesario"}" autocomplete="off" autocapitalize="sentences" aria-label="Nuevo material ${k.acc ? "accesorio" : "necesario"}"><button type="button" class="fz-btn main" data-fa="addMat" data-in="${id}">Agregar</button></div>` : ""}</div>`;
+  };
   return `<section class="fz-sec">${head}
-    ${mats || `<p class="fz-note" style="margin:0 0 6px">Sin materiales cargados.</p>`}
+    ${MAT_CATS.map(cat).join("")}
     ${f.materials.some(m => has(m.t)) ? `<button type="button" class="fz-btn wide" data-fa="shareMat">📤 Enviar listado al cliente</button>` : ""}
     ${FICHA.msgText ? `<p class="fz-note">No se pudo copiar solo. Mantené apretado el texto, copialo y pegalo en el mensaje.</p><textarea id="fzMsg" class="fz-msg" readonly aria-label="Mensaje con el listado de materiales">${esc(FICHA.msgText)}</textarea>` : ""}
-    ${ed ? `<div class="fz-add"><input type="text" id="fzNewMat" placeholder="Nuevo material" autocomplete="off" autocapitalize="sentences" aria-label="Nuevo material"><button type="button" class="fz-btn main" data-fa="addMat">Agregar</button></div>` : (f.materials.length ? `<p class="fz-note">Para tildar o cambiar materiales, tocá «Editar».</p>` : "")}</section>`;
+    ${ed ? (f.materials.length ? `<p class="fz-note">Con ↓ y ↑ pasás un material de una lista a la otra.</p>` : "") : `<p class="fz-note">Para agregar, tildar o cambiar materiales, tocá «Editar».</p>`}</section>`;
 }
 // Stopwatch line of a workshop task: time already logged for it (entries accepted by "mine"), plus the controls while it is open.
 function taskTimeHtml(c, key, done, mine){
@@ -2789,18 +2806,19 @@ document.addEventListener("click", e => {
   }
   if (a === "edit"){ if (isArchived(get(FICHA.path))) return; if (document.activeElement) document.activeElement.blur(); FICHA.edit = !FICHA.edit; return renderFicha(); }
   if (!FICHA.edit) return; // everything below only works under the ficha's own "Editar"
-  if (a === "tick" || a === "delMat"){
+  if (a === "tick" || a === "delMat" || a === "moveMat"){
     const before = stepCounts();
     if (a === "tick") fichaMut((c, f) => { const m = f.materials[i]; if (m){ m.done = !m.done; syncMaterialsGate(c, f); } });
+    else if (a === "moveMat") fichaMut((c, f) => { const m = f.materials[i]; if (!m) return; if (m.acc) delete m.acc; else m.acc = true; syncMaterialsGate(c, f); });
     else fichaMut((c, f) => { f.materials.splice(i, 1); syncMaterialsGate(c, f); });
     return notifyStepsDone(before);
   }
   if (a === "addMat"){
-    const el = fzEl("fzNewMat"), txt = el ? capFirst(el.value.trim().replace(/\s+/g, " ")) : "";
+    const inId = t.dataset.in, acc = inId === "fzNewMatAcc", el = fzEl(inId), txt = el ? capFirst(el.value.trim().replace(/\s+/g, " ")) : "";
     if (!txt){ toast("Escribí el nombre del material."); if (el) el.focus(); return; }
     const before = stepCounts();
-    fichaMut((c, f) => { f.materials.push({ t: txt, done: false }); syncMaterialsGate(c, f); });
-    focusField("fzNewMat"); // the fresh empty field is ready to type in (inside the tap, so the phone keyboard opens)
+    fichaMut((c, f) => { f.materials.push(acc ? { t: txt, done: false, acc: true } : { t: txt, done: false }); syncMaterialsGate(c, f); });
+    focusField(inId); // the fresh empty field is ready to type in (inside the tap, so the phone keyboard opens)
     return notifyStepsDone(before);
   }
   if (a === "tickWork"){
@@ -2860,7 +2878,7 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("keydown", e => {
   const t = e.target;
-  if (e.key === "Enter" && t.id === "fzNewMat"){ e.preventDefault(); const b = document.querySelector('[data-fa="addMat"]'); if (b) b.click(); }
+  if (e.key === "Enter" && t.classList.contains("fz-newmat")){ e.preventDefault(); const b = document.querySelector(`[data-fa="addMat"][data-in="${t.id}"]`); if (b) b.click(); }
   else if (e.key === "Enter" && t.id === "fzNewAsm"){ e.preventDefault(); const b = document.querySelector('[data-fa="addAsm"]'); if (b) b.click(); }
   else if (e.key === "Enter" && t.id === "fzNewMeas"){ e.preventDefault(); addCustomMeasure(Number(t.dataset.g), t.value); }
   else if (e.key === "Enter" && t.id === "fzRenMeas"){ e.preventDefault(); renameCustomMeasure(Number(t.dataset.g), t.dataset.l, t.value); }
